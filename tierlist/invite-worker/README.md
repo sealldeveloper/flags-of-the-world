@@ -1,6 +1,8 @@
-# Discord Tier List invite preview
+# Legacy Discord Tier List invite preview
 
-GitHub Pages cannot render dynamic Open Graph tags from the private `#join` fragment. This **separate, stateless** Cloudflare Worker renders a metadata landing page at:
+New lobby links point directly to `https://puzzle.seall.dev/tierlist/#join=…` and do not require this Worker. Keep the existing deployment available only so previously shared Worker links continue to open. The optional builder may still create a personalized Discord-preview link manually, but it is not part of lobby creation, copying, joining or resuming.
+
+GitHub Pages cannot render dynamic Open Graph tags from the private `#join` fragment. This **separate, stateless** Cloudflare Worker renders the legacy metadata landing page at:
 
 ```
 https://puzzle-invites.my-account-306.workers.dev/tierlist?owner=PUBLIC_NAME&title=PUBLIC_TITLE#join=PRIVATE_CODE
@@ -12,7 +14,7 @@ Discord is the first supported preview consumer. Its HTTP crawler receives escap
 
 ## Existing open lobbies and direct-link fallback
 
-An already-open host tab may still copy the old `https://puzzle.seall.dev/tierlist/#join=…` format. Its fragment cannot supply personalized metadata to an HTTP crawler. The app now serves a generic Open Graph fallback for direct links, while personalized cards use the dedicated Worker URL.
+All refreshed host and guest tabs copy `https://puzzle.seall.dev/tierlist/#join=…` directly. Its fragment cannot supply personalized metadata to an HTTP crawler, so the app serves a generic Open Graph fallback from its own origin. Personalized cards remain available only through the optional manual Worker builder.
 
 Without restarting the host, open **https://puzzle-invites.my-account-306.workers.dev/make**, enter the public owner/title, and paste the existing invite. This static client-only builder creates the same fragment-bearing preview URL as a refreshed client. The private code never appears in the builder's HTTP URL, requests, form submissions, storage or logs. There is deliberately no submitting form; JavaScript and clipboard operations stay local. Share the generated complete URL as a normal link, not Discord's `<angle-bracket>` suppressed-preview format. Discord can cache old blank previews for about 30 minutes, so an older direct URL may remain blank after metadata changes.
 
@@ -25,21 +27,21 @@ Without restarting the host, open **https://puzzle-invites.my-account-306.worker
 - All routes accept GET/HEAD only. No uploads, generic proxy, storage, bindings, authentication, third-party assets or redirect destinations. No existing TierMaker/crossword Worker, account policy, DNS, routes or billing changes.
 - CSP, `no-referrer`, noindex/nofollow/noarchive, nosniff and permissions headers apply. HTML caches for 60 seconds in browsers/300 seconds shared; the static icon caches for one day. Errors are no-store. Discord may cache cards independently.
 
-`TierRoom.invite()` looks up the **host's player record**, never the local guest name, and the source lobby album title. Before guest metadata loads (notably welcome/resume), or if metadata cannot be sanitized, it returns the legacy direct app fragment link. Copy/share and any QR consumers of `invite()` receive the same format; code-only copying is unchanged. Local and alternate-origin lobbies always retain direct links so guests never leave their app origin for production. Existing direct-link and code decoding remains unchanged. No protocol version is hardcoded in the helper/navigation: current and future numeric `TL` versions are passed to the app for validation. Generated preview URLs are capped at 2048 characters (including the fragment); maximum Unicode owner/title and longest supported endpoint are tested. Normalization expansion is bounded, and any future oversized code falls back to a direct link instead of truncation.
+`TierRoom.invite()` always returns its current app origin/path plus the private `#join` fragment. Copy/share and any QR consumers therefore work independently of this Worker; code-only copying is unchanged. Existing Worker links and direct-link/code decoding remain unchanged. The optional builder and landing page still bound metadata and URLs as documented below.
 
 ### Discord consumer limits
 
 The [official Discord link preview documentation](https://docs.discord.com/developers/link-previews/overview) requires 2xx HTML and fetching within 10 seconds including the image, and excludes URLs longer than 2048 characters. Discord may trim the title to 70 bytes/three lines and description to 350 bytes; the full requested phrase is emitted in **both** fields but long Unicode names/titles may still be visually trimmed by Discord. Discord caches previews for approximately 30 minutes independently of our cache headers. `og:url` is supplied without private data but is not in the documented consumed-tag table. The original shared link includes the private fragment; **fragment retention when clicking Discord's rendered title remains unverified** and needs a real consumer check. The [official Embed Debugger](https://discord.com/developers/embeds) may allow a post-deployment rendering check with synthetic public metadata and no private fragment, if available without new authorization; it has not been used here.
 
-## Integration and deployment — parent only
+## Legacy maintenance and deployment — parent only
 
-1. Review/merge these changes with the independently owned protocol update. **Add `/tierlist/invite-preview.mjs` to the service-worker shell assets and bump the shell version** in the integration branch; this child intentionally does not change `sw.js`.
+1. The app does not import or cache `/tierlist/invite-preview.mjs`; normal lobby links remain direct even if this Worker is unavailable. Change or deploy this directory only when maintaining legacy landing links or the optional builder.
 2. Validate locally and dry-run:
    ```sh
    node --test tests/tierlist-invite-preview.test.mjs tests/tierlist.test.mjs tests/tierlist-latency.test.mjs tests/tierlist-assets.test.mjs
    WRANGLER_SEND_METRICS=false wrangler deploy --config tierlist/invite-worker/wrangler.toml --dry-run --outdir /tmp/puzzle-invites-dry-run
    ```
-3. Parent publishes **only this new Worker**, before publishing the app's new share-link generation. Confirm the configured owned account and dedicated workers.dev hostname; do not repurpose another Worker or change policies/routes/DNS. No secrets or bindings are needed:
+3. If Worker code changes, confirm the configured owned account and dedicated workers.dev hostname; do not repurpose another Worker or change policies/routes/DNS. No secrets or bindings are needed:
    ```sh
    WRANGLER_SEND_METRICS=false wrangler deploy --config tierlist/invite-worker/wrangler.toml
    ```
@@ -50,10 +52,10 @@ The [official Discord link preview documentation](https://docs.discord.com/devel
    curl --fail -I 'https://puzzle-invites.my-account-306.workers.dev/icon.png'
    ```
    Check image bytes/dimensions, production image availability and combined HTML/image fetch time under Discord's 10-second limit. Never put a real invite in curl/HTTP queries, command logs or screenshots.
-5. Publish the app with the SW update. A real browser must copy a new live lobby link, follow it through the Worker and join the same host/room. Check HTTP requests/Referer contain no private code. Retest guest re-sharing and resume.
+5. Publish app changes independently. A real browser must copy a direct app lobby link and join the same host/room without contacting this Worker. Check HTTP requests/Referer contain no private code. Retest guest re-sharing and resume; test the optional builder separately.
 6. **Actual Discord unfurl remains unverified.** No authorized channel was supplied; no Discord messages were sent and no bot token was accessed. Bot-UA/OG validation is not an actual Discord UI unfurl. A user-provided authorized test channel is needed for that final check after deployment.
 
-Rollback: revert the app's `inviteLink` integration (and corresponding SW module entry/version as appropriate) so new shares use direct fragment links. Keep the dedicated Worker alive to preserve already-shared preview links; it has no state to migrate. For a faulty Worker release, parent can roll back its own version with Cloudflare tooling. Removing the Worker breaks previously shared landing links, although their fragment codes can still be pasted into the app. Do not alter other Workers.
+Rollback the app normally without deleting the existing Worker deployment. Keep that deployment alive to preserve already-shared preview links; it has no state to migrate. For a faulty Worker release, parent can roll back its own version with Cloudflare tooling. Removing the Worker breaks previously shared landing links, although their fragment codes can still be pasted into the app. Do not alter other Workers.
 
 ## Reproducible local browser validation
 
@@ -63,4 +65,4 @@ WRANGLER_SEND_METRICS=false wrangler dev --config tierlist/invite-worker/wrangle
 PLAYWRIGHT_MODULE=/home/n/.cache/uv/archive-v0/S_0dpj2EZIGsC4tY3Gxn0/playwright/driver/package node tests/tierlist-invite-preview-browser.cjs
 ```
 
-The Playwright harness maps only the declared app/Worker origins to those local servers. Real iroh relays connect isolated host/guest browsers. Other HTTP origins are blocked. It verifies real clipboard sharing, existing-lobby navigation, guest shares using the host's name, welcome-time direct resume fallback, seat reconnect, exact Unicode/escaped DOM/Discordbot OG, candidate image bytes, CSP script execution, malicious/duplicate/missing fragments, invalid query fallback, responsive long-text wrapping and all observed HTTP URLs/Referers. The cross-origin landing performs a full document navigation: browser harnesses must wait for the fixed app URL and instrument `TierRoom` **after** that navigation, before clicking Join. Initial guest-page instrumentation is lost, which must not be mistaken for a runtime join failure. Existing local harnesses remain isolated through the direct-link fallback; production regressions need an appropriate post-navigation hook. Private values are kept only in process memory and are not written to the JSON report or screenshots. Evidence is emitted under `/tmp/tierlist-invite-preview/`. The landing surface uses a fixed light palette, semantic HTML and a keyboard-visible link; there is no new app UI or theme state.
+The Playwright harness maps only the declared app/Worker origins to those local servers. Real iroh relays connect isolated host/guest browsers. Other HTTP origins are blocked. It verifies direct clipboard sharing and joining without the Worker, guest re-sharing, seat reconnect, the optional builder, exact Unicode/escaped DOM/Discordbot OG, candidate image bytes, CSP script execution, malicious/duplicate/missing fragments, invalid query fallback, responsive long-text wrapping and all observed HTTP URLs/Referers. Private values are kept only in process memory and are not written to the JSON report or screenshots. Evidence is emitted under `/tmp/tierlist-invite-preview/`. The legacy landing surface uses a fixed light palette, semantic HTML and a keyboard-visible link; there is no new app UI or theme state.

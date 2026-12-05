@@ -21,20 +21,17 @@ test('inviteLink publishes only owner/title; private capability remains fragment
   assert(!url.search.includes(code));
 });
 
-test('TierRoom uses actual host, source album title, and safe direct fallback during guest welcome/resume', () => {
+test('TierRoom shares direct app links without requiring the preview Worker', () => {
   const oldLocation=globalThis.location;globalThis.location={origin:'https://puzzle.seall.dev',pathname:'/tierlist/'};
   try {
     const room=new TierRoom({onState:()=>{},onStatus:()=>{},onError:()=>{}});
-    Object.assign(room,{ticket,name:'Guest',hostId:'host',self:'guest'});
-    assert.equal(room.invite(),`https://puzzle.seall.dev/tierlist/#join=${code}`);
-    room.album={name:'Source album'};
-    assert.equal(new URL(room.invite()).origin,'https://puzzle.seall.dev');
+    Object.assign(room,{ticket,name:'Guest',hostId:'host',self:'guest',album:{name:'Source album'}});
     room.players.set('guest',{name:'Guest'});room.players.set('host',{name:'Actual host'});
-    const url=new URL(room.invite());
-    assert.equal(url.searchParams.get('owner'),'Actual host');assert.equal(url.searchParams.get('title'),'Source album');
-    room.isHost=true;room.name='Unrelated local value';
-    assert.equal(new URL(room.invite()).searchParams.get('owner'),'Actual host');
-    for(const protocol of [5,6]){room.protocol=protocol;const shared=new URL(room.invite());assert(shared.hash.startsWith(`#join=TL${protocol}.`));assert.equal(decodeInvite(shared.href).protocol,protocol);}
+    for(const protocol of [5,6]){
+      room.protocol=protocol;const shared=new URL(room.invite());
+      assert.equal(shared.origin,'https://puzzle.seall.dev');assert.equal(shared.pathname,'/tierlist/');assert.equal(shared.search,'');
+      assert(shared.hash.startsWith(`#join=TL${protocol}.`));assert.equal(decodeInvite(shared.href).protocol,protocol);
+    }
   } finally { if(oldLocation===undefined)delete globalThis.location;else globalThis.location=oldLocation; }
 });
 

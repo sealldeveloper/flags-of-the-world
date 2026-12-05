@@ -49,7 +49,7 @@ Choose cover imports a file, Use an existing image selects an image from the tie
 
 ## Preview-first multiplayer
 
-New `TL6.` invitations use protocol 6 and normally remain 91 characters. Running `TL5.` lobbies remain joinable and resumable after app updates: guests adapt to their host’s protocol and retain the same invite, seat and rankings. No lobby reset is required. The shared UNO transport, relay allowlist, authenticated connections and 64 KiB frame bound are unchanged.
+New `TL6.` invitations use protocol 6 and normally remain 91 characters. Running `TL5.` lobbies remain joinable and resumable after app updates: guests adapt to their host’s protocol and retain the same invite, seat and rankings. No lobby reset is required. Shared links point directly to `https://puzzle.seall.dev/tierlist/#join=…`; the complete capability stays in the URL fragment and joining does not require the optional Discord-preview Worker. Previously shared Worker landing links remain compatible. The shared UNO transport, relay allowlist, authenticated connections and 64 KiB frame bound are unchanged.
 
 The host first sends a bounded self-contained preview tierlist. The guest decodes previews, syncs player boards and becomes Ready before original transfers start. Joining therefore does not wait for every full-resolution image. Boards, activity and other players remain live while originals arrive passively.
 

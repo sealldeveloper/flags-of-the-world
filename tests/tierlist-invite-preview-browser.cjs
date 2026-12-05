@@ -1,4 +1,4 @@
-// Real iroh host/guest; candidate Worker and app emulate their declared public origins locally.
+// Real iroh host/guest use direct app invites; the legacy preview Worker is tested separately.
 // No invite URLs or private codes are printed or persisted in evidence.
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
@@ -33,18 +33,19 @@ const site='https://puzzle.seall.dev',out=process.env.EVIDENCE_DIR || '/tmp/tier
   await host.evaluate(async title=>{const {emptyAlbum}=await import('./model.mjs'),{saveAlbum}=await import('./storage.mjs');const album=emptyAlbum(),canvas=document.createElement('canvas');canvas.width=canvas.height=32;canvas.getContext('2d').fillRect(0,0,32,32);album.name=title;album.images=[{id:'image',label:'Local test image',data:canvas.toDataURL('image/png')}];album.board.unranked=['image'];await saveAlbum(album);},title);
   await host.reload();await instrument(host);await host.getByRole('button',{name:'Open',exact:true}).click();await host.locator('#host').click();await host.locator('#host-name').fill(owner);await host.locator('#host-form button[type=submit]').click();await host.waitForFunction(()=>window.testRoom?.connected);
   await host.locator('#copy-invite').click();const invite=await host.evaluate(()=>navigator.clipboard.readText()),parsed=new URL(invite),code=parsed.hash.slice(6);
-  assert.equal(parsed.origin,previewOrigin);assert.equal(parsed.searchParams.get('owner'),owner);assert.equal(parsed.searchParams.get('title'),title);
+  assert.equal(parsed.origin,site);assert.equal(parsed.pathname,'/tierlist/');assert.equal(parsed.search,'');
   const secrets=await host.evaluate(()=>[window.testRoom.ticket.host,window.testRoom.ticket.room,window.testRoom.ticket.secret]);
-  // Existing host tabs can convert a direct link without restarting the lobby.
+  // The optional legacy builder can add personalized preview metadata without changing the capability.
   const maker=await hostCtx.newPage();await maker.goto(previewOrigin+'/make');
-  await maker.locator('#owner').fill(owner);await maker.locator('#title').fill(title);await maker.locator('#invite').fill(site+'/tierlist/#join='+code);await maker.locator('#generate').click();
-  assert((await maker.locator('#output').inputValue())===invite,'builder preserves complete invite');await maker.locator('#copy').click();await maker.getByRole('button',{name:'Copied',exact:true}).waitFor();assert((await maker.evaluate(()=>navigator.clipboard.readText()))===invite,'builder copies the same fragment-only link');assert(await host.evaluate(()=>window.testRoom.connected));
+  await maker.locator('#owner').fill(owner);await maker.locator('#title').fill(title);await maker.locator('#invite').fill(invite);await maker.locator('#generate').click();
+  const previewInvite=await maker.locator('#output').inputValue(),previewParsed=new URL(previewInvite);assert.equal(previewParsed.origin,previewOrigin);assert.equal(previewParsed.hash,parsed.hash);
+  await maker.locator('#copy').click();await maker.getByRole('button',{name:'Copied',exact:true}).waitFor();assert((await maker.evaluate(()=>navigator.clipboard.readText()))===previewInvite,'builder copies the optional preview link');assert(await host.evaluate(()=>window.testRoom.connected));
   // Redact private fields only for UI captures; never persist real capability screenshots.
   await maker.locator('#invite').fill('');await maker.locator('#output').evaluate(node=>node.type='password');
   for(const [width,height]of [[1440,900],[1024,768],[390,844]]){await maker.setViewportSize({width,height});assert(await maker.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const capture=`${out}/builder-${width}-redacted.png`;await maker.screenshot({path:capture});snapshots.push(capture);}await maker.close();
   // Crawler-like browser: scripts disabled, exact HTML metadata available without a redirect.
   const botCtx=await context({javaScriptEnabled:false,userAgent:'Discordbot/2.0'}),bot=await botCtx.newPage();
-  const response=await bot.goto(invite);assert.equal(response.status(),200);assert.equal(new URL(bot.url()).origin,previewOrigin);
+  const response=await bot.goto(previewInvite);assert.equal(response.status(),200);assert.equal(new URL(bot.url()).origin,previewOrigin);
   assert.equal(await bot.locator('meta[property="og:title"]').getAttribute('content'),`Join ${owner} in voting on ${title}`);
   assert.equal(await bot.locator('meta[property="og:description"]').getAttribute('content'),`Join ${owner} in voting on ${title}`);
   const canonical=await bot.locator('meta[property="og:url"]').getAttribute('content');assert(!canonical.includes('#'));assert(!canonical.includes(code));
@@ -60,7 +61,7 @@ const site='https://puzzle.seall.dev',out=process.env.EVIDENCE_DIR || '/tmp/tier
    const path=`${out}/fallback-${width}.png`;await bot.screenshot({path});snapshots.push(path);
   }
   const guestCtx=await context({permissions:['clipboard-read','clipboard-write']}),guest=await guestCtx.newPage();
-  await guest.goto(invite);await guest.waitForURL(site+'/tierlist/#join=*');await instrument(guest);
+  await guest.goto(invite);await instrument(guest);
   await guest.locator('#join-name').fill('Guest, not owner');await guest.locator('#confirm-join').click();await guest.waitForFunction(()=>window.testRoom?.connected);
   assert.equal(await guest.evaluate(()=>window.testRoom.ticket.room),secrets[1]);
   assert.equal(await guest.evaluate(()=>window.testRoom.players.get(window.testRoom.hostId).name),owner);
@@ -88,7 +89,7 @@ const site='https://puzzle.seall.dev',out=process.env.EVIDENCE_DIR || '/tmp/tier
   // Check every observed HTTP URL and Referer, not just landing requests. Never persist those URLs.
   for(const r of requests){assert(!r.url.includes('#'));for(const secret of [code,...secrets]){assert(!r.url.includes(secret));assert(!r.referer.includes(secret));}}
   assert.deepEqual(blocked,[]);assert.deepEqual(errors,[]);
-  const evidence={result:'passed',realIrohPeers:2,existingSeatResumed:true,clipboardRoundTrip:true,hostMetadata:true,discordBotOg:true,candidateOgImageByteIdentical:true,actualDiscordUnfurl:'not tested; no authorized channel supplied',httpRequestsChecked:requests.length,fragmentInHttpRequests:false,unexpectedOrigins:blocked,pageErrors:errors,snapshots};
+  const evidence={result:'passed',realIrohPeers:2,existingSeatResumed:true,directClipboardRoundTrip:true,workerRequiredForLobby:false,optionalPreviewMetadata:true,discordBotOg:true,candidateOgImageByteIdentical:true,actualDiscordUnfurl:'not tested; no authorized channel supplied',httpRequestsChecked:requests.length,fragmentInHttpRequests:false,unexpectedOrigins:blocked,pageErrors:errors,snapshots};
   fs.writeFileSync(out+'/report.json',JSON.stringify(evidence,null,2));console.log(JSON.stringify(evidence,null,2));
  } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1);});
