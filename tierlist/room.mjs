@@ -60,35 +60,16 @@ export class TierRoom {
         if(this.disposed || this.connected || this.connection || this.dialing)return;
         clearTimeout(this.retryTimer);this.retryTimer=null;this.retry=0;this.dial();
       };
-      this.hiddenAt=globalThis.document?.visibilityState==='hidden'?Date.now():null;
       this.onVisible=()=>{
         if(this.disposed)return;
-        if(globalThis.document?.visibilityState!=='visible'){this.hiddenAt=Date.now();return;}
-        const suspended=this.wasFrozen || this.hiddenAt!=null && Date.now()-this.hiddenAt>=25000;
-        this.hiddenAt=null;this.wasFrozen=false;
-        // Buffered pre-suspension pings can refresh lastSeen on a dead connection.
-        // Reauthenticate the saved seat, rather than trusting that stale green state.
-        if(suspended && (this.wasConnected || this.resume) && this.connection){
-          const old=this.connection;this.reconnect();this.transport.disconnect(old);
-        }
-        this.onConnectionAvailable();
+        if(globalThis.document?.visibilityState!=='visible'){this.clearVisibilityProbe();return;}
+        // A normal tab switch keeps its live transport. Prove the current host
+        // still answers before replacing anything; only an unanswered probe
+        // falls back to the existing authenticated reconnect path.
+        if(this.connection)this.probeVisibleConnection();else this.onConnectionAvailable();
       };
-      this.onFreeze=()=>{
-        if(this.disposed)return;this.wasFrozen=true;
-        clearTimeout(this.retryTimer);this.retryTimer=null;clearTimeout(this.joinTimer);
-        const old=this.connection;
-        if(old){
-          // Detach before freezing: queued originals/pings from this socket must
-          // not be processed as fresh messages during the resume/visibility gap.
-          this.reconnect();clearTimeout(this.retryTimer);this.retryTimer=null;
-          this.transport.disconnect(old);
-        }
-      };
-      this.onResume=()=>{if(!this.disposed && globalThis.document?.visibilityState==='visible')this.onVisible();};
       globalThis.addEventListener?.('online',this.onConnectionAvailable);
       globalThis.document?.addEventListener('visibilitychange',this.onVisible);
-      globalThis.document?.addEventListener('freeze',this.onFreeze);
-      globalThis.document?.addEventListener('resume',this.onResume);
       await this.dial();
     }
   }
@@ -115,9 +96,25 @@ export class TierRoom {
   clearJoinOffer() {
     this.joinOffer=null;this.onJoinOffer?.(null);
   }
+  clearVisibilityProbe() {
+    clearTimeout(this.visibilityProbeTimer);this.visibilityProbeTimer=null;this.visibilityProbe=null;
+  }
+  probeVisibleConnection() {
+    if(this.disposed || this.isHost || !this.connection)return;
+    this.clearVisibilityProbe();
+    // A host loaded from before nonce probes existed must remain joinable as TL5.
+    // Keep that transport and let its existing heartbeat/close path detect failure.
+    if(this.protocol<6){this.send(this.connection,{type:'ping'});return;}
+    const probe=this.visibilityProbe={connection:this.connection,nonce:token()};
+    this.send(probe.connection,{type:'ping',nonce:probe.nonce});
+    this.visibilityProbeTimer=setTimeout(()=>{
+      if(this.disposed || this.visibilityProbe!==probe)return;
+      this.clearVisibilityProbe();if(this.connection===probe.connection)this.transport.disconnect(probe.connection);
+    },12000);
+  }
   reconnect() {
     if (this.disposed || this.retryTimer) return;
-    this.clearJoinOffer();this.assets?.abort();this.originalTransfer?.stop();clearTimeout(this.joinTimer);this.connection=null; this.welcomed=false; this.connected=false; this.latency={}; this.emit();
+    this.clearVisibilityProbe();this.clearJoinOffer();this.assets?.abort();this.originalTransfer?.stop();clearTimeout(this.joinTimer);this.connection=null; this.welcomed=false; this.connected=false; this.latency={}; this.emit();
     // Established/saved seats must recover after a suspended tab or temporary outage.
     if (++this.retry>4 && !this.wasConnected && !this.resume) { this.onStatus('Disconnected · host unavailable'); this.onError('Host unavailable. Save or export your board to keep it.'); return; }
     this.onStatus(`Reconnecting (attempt ${this.retry})…`);
@@ -154,7 +151,7 @@ export class TierRoom {
       else {
         if (e.peer!==this.ticket.host) { this.transport.disconnect(e.connection); return; }
         const previous=this.connection;
-        if(previous!==e.connection)this.clearJoinOffer();
+        if(previous!==e.connection){this.clearVisibilityProbe();this.clearJoinOffer();}
         this.connection=e.connection;
         if(previous && previous!==e.connection)this.transport.disconnect(previous);
         this.lastSeen=Date.now();this.armTimeout();
@@ -186,7 +183,7 @@ export class TierRoom {
     if (Date.now()-peer.window>1000) {peer.window=Date.now();peer.count=0;peer.assetCount=0;}
     const original=m.type.startsWith('original-'),counter=original?'assetCount':'count';peer[counter]=(peer[counter]||0)+1;
     if (peer[counter]>(original?1024:160)) {this.transport.disconnect(conn);return;}
-    if (m.type==='ping') {this.send(conn,{type:'pong'});return;}
+    if (m.type==='ping') {this.send(conn,{type:'pong',...(capabilityId(m.nonce)?{nonce:m.nonce}:{})});return;}
     if (m.type==='pong') {
       if(peer.seat && peer.probe && m.nonce===peer.probe.nonce){
         const elapsed=performance.now()-peer.probe.start;peer.probe=null;
@@ -291,7 +288,7 @@ export class TierRoom {
   async guestMessage(m) {
     this.lastSeen=Date.now();
     if (m.type==='ping') {this.send(this.connection,{type:'pong',...(typeof m.nonce==='string' && /^[a-f0-9]{32}$/.test(m.nonce)?{nonce:m.nonce}:{})});return;}
-    if (m.type==='pong') return;
+    if (m.type==='pong') {if(this.visibilityProbe && m.nonce===this.visibilityProbe.nonce)this.clearVisibilityProbe();return;}
     if (m.type==='latency') {
       if(!m.values || typeof m.values!=='object' || Array.isArray(m.values) || Object.keys(m.values).length>MAX_PLAYERS)throw new Error('Invalid player latency');
       const entries=Object.entries(m.values);
@@ -441,11 +438,9 @@ export class TierRoom {
   async stop() {
     if (this.disposed) return;
     this.clearJoinOffer();this.disposed=true;this.connected=false;this.latency={};this.emit();this.assets?.abort();this.originalTransfer?.stop();clearInterval(this.heartbeat);
-    clearTimeout(this.joinTimer);clearTimeout(this.retryTimer);
+    clearTimeout(this.joinTimer);clearTimeout(this.retryTimer);this.clearVisibilityProbe();
     globalThis.removeEventListener?.('online',this.onConnectionAvailable);
     globalThis.document?.removeEventListener('visibilitychange',this.onVisible);
-    globalThis.document?.removeEventListener('freeze',this.onFreeze);
-    globalThis.document?.removeEventListener('resume',this.onResume);
     await this.transport?.close();
   }
   async leave() {

@@ -64,7 +64,7 @@ The Players sidebar shows each guest's measured round-trip ping to the host in m
 
 Each player ranks independently. Activity retains 80 bounded events, with timestamps including seconds and authenticated, clickable item/tier references. Everyone shows every player's own tiers, placements and Unranked. Chosen player colours are validated, duplicate colours are permitted, and the host controls removals.
 
-Browsing the library or editing a local tierlist does not leave the lobby. Return to lobby restores the live view, and incoming updates never replace typed local edits. Hosts see Disband lobby and guests see Leave lobby. Named copies use the immutable starting tierlist and authenticated host attribution, not another player's edited board.
+Browsing the library or editing a local tierlist does not leave the lobby. Return to lobby restores the live view, and incoming updates never replace typed local edits. Switching browser tabs or applications also keeps a healthy guest transport instead of reconnecting solely because the page was hidden. On foreground, TL6 uses an exact nonce-bound probe; only an unanswered probe or actual transport closure uses the authenticated resume path. Refreshed guests connected to a running TL5 host retain its older heartbeat/closure recovery without requiring the old host to answer the new probe. An unfinished pointer drag is still cancelled on blur or hide so the grid cannot remain armed. Hosts see Disband lobby and guests see Leave lobby. Named copies use the immutable starting tierlist and authenticated host attribution, not another player's edited board.
 
 ## Ratings and group images
 

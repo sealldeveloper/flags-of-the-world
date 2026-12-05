@@ -1,48 +1,45 @@
-# Multiplayer tab-suspension recovery
+# Multiplayer tab lifecycle recovery
 
-## Reproduction and root cause
+## Current behaviour
 
-On the unchanged current release, suspend a real connected guest browser tab for 45 seconds. The host removes its timed-out peer and retains the offline player's board. When the guest wakes, buffered `presence`, original-transfer and `ping` frames from the old socket are delivered. Those pings set `lastSeen` to the current time even though the host has no corresponding connection anymore.
+Ordinary tab and application switching keeps a healthy guest transport open. In TL6, returning to a visible tab sends a new nonce-bound ping over the existing connection. The exact matching pong proves that the current host connection is still live, so the lobby, authenticated seat, ranking and transport remain unchanged.
 
-The guest still says **Connected**, has an editable Rank board, and applies a trusted pointer move optimistically (local revision 2→3). The host remains at revision 2 with zero connected peers, and receives no move for at least 20 seconds. Bringing the host foreground does not repair it. The existing foreground handler refuses to dial while `connected` or `connection` is still set, and the fresh timestamp postpones heartbeat recovery.
+A wrong, missing or buffered old pong cannot satisfy that probe. If the current TL6 connection does not return the exact nonce within 12 seconds, it is disconnected and the existing authenticated reconnect path resumes the saved seat. A refreshed guest attached to a pre-probe TL5 host keeps that transport and uses the existing heartbeat/closure recovery rather than imposing a response the old host cannot produce. A tab that is already disconnected retries immediately on foreground or network-online events.
 
-This is a stale transport/session-state failure, separate from earlier native drag geometry bugs. Ordinary short tab switching does not reproduce this particular failure.
+The browser `freeze` and `resume` events no longer proactively detach a connection. Actual transport closure and the foreground health probe still recover genuinely dead sessions. Active pointer gestures remain cancelled on blur or hidden visibility in `tierlist/ui.mjs`, so switching away cannot leave the grid armed or commit an unfinished drag.
 
-## Fix
+There is no new lobby, host-role change, protocol bump, template reset, same-name implicit takeover or authentication relaxation. TL5 and TL6 use their existing resume handshake, and running TL5 hosts remain compatible.
 
-- Record the actual hidden duration, independent of received-message timestamps. An established guest returning after at least 25 seconds renews the connection and resumes its existing authenticated seat before editing is enabled.
-- On a genuine lifecycle freeze, detach the old connection and stop its transfer before suspension. Do not retry while frozen. Otherwise buffered original-transfer frames arriving between `resume` and `visibilitychange` could run against a half-paused session.
-- A visible resume immediately dials; old-connection frames are ignored through the existing connection-ID checks. All added listeners are removed on stop.
-- No new lobby, host-role change, protocol bump, template reset, same-name implicit takeover or authentication relaxation. The existing host-acknowledged ranking, category names, ordering and settings are retained. Wire 5 and 6 use the existing resume handshake.
+## Superseded forced-reconnect workaround
 
-## Why a new browser harness was needed
+The earlier release forcibly replaced a guest connection after 25 seconds hidden and detached it immediately on a lifecycle freeze. That protected against a confirmed stale-green failure: buffered pre-suspension ping frames could refresh `lastSeen` after the host had already removed the old peer, leaving the guest apparently connected while edits no longer reached the host.
 
-Playwright ordinarily forces focus/visibility for its pages. Even headed `bringToFront` tests could leave both documents reporting `visible`, so that was not evidence of browser tab hiding. `real-chromium.cjs` launches an isolated ordinary headed Chrome, uses X11 under Xvfb, and attaches with `connectOverCDP({noDefaults:true})`. The test asserts genuine trusted hidden/visible transitions and uses real iroh peers and trusted pointer input. Temporary profiles are removed, and private lobby/seat credentials stay out of evidence and HTTP.
+The current exact foreground probe preserves that safety property without replacing a connection solely because the user alt-tabbed. Buffered traffic may refresh general activity, but only the newly issued nonce can preserve the current transport after foregrounding.
 
-Independent-browser scenarios use distinct browser processes/profiles for host and guest. Every successful movement must reach **both** peers, not merely increment the acting player's optimistic revision. Explicit CDP freezing is a controlled suspension test, not a claim about exact Memory Saver timing or physical OS sleep.
+## Browser harness
+
+Playwright ordinarily forces focus and visibility for its pages. `real-chromium.cjs` therefore launches an isolated ordinary headed Chrome under Xvfb and attaches with CDP. The lifecycle harness asserts trusted hidden/visible transitions, checks that healthy guest tab switches retain the same opaque connection in process memory, and verifies every ranking move on both peers. Raw connection IDs, invites and seat capabilities are not written to evidence.
+
+Independent-browser scenarios use distinct processes and profiles for host and guest. Explicit CDP freezing remains a controlled suspension test, not a claim about exact Memory Saver timing or physical OS sleep.
 
 ## Commands
 
 ```sh
-node --test tests/tierlist-tab-recovery.test.mjs
+node --test tests/tierlist-tab-recovery.test.mjs tests/tierlist-retry-recovery.test.mjs tests/tierlist-latency.test.mjs
 PLAYWRIGHT_MODULE=/path/to/playwright/driver/package \
-  TAB_ROUNDS=16 FREEZE_SECONDS=45 \
+  TAB_ROUNDS=16 HIDE_SECONDS=30 SEPARATE_GUEST=1 \
   xvfb-run -a -s '-screen 0 1600x1600x24' node tests/tierlist-tab-lifecycle-browser.cjs
 ```
 
-Optional: `SEPARATE_GUEST=1 HIDE_SECONDS=30` checks ordinary long-hidden returns in independent browsers. `FREEZE_ROLE=host EDIT_DURING_HOST_FREEZE=1` also checks active guest edits while the host cannot process them; these local-only interim moves are not counted as delivered until the host's exact board is verified after wake.
+Use `FREEZE_SECONDS=45` instead of `HIDE_SECONDS` for an explicit browser lifecycle freeze. A frozen browser may genuinely lose its transport, so that scenario verifies authenticated recovery and exact board preservation rather than connection identity.
 
-## Evidence
+## Historical evidence
 
-- `/tmp/tierlist-guest-wake-diagnostic/report.json`: repeated baseline failure, stale Connected UI, buffered ping timestamps, host peer removal, missed edit and unsuccessful host-foreground control.
-- `/tmp/tierlist-rapid-tabs-before/report.json`: 148 successful trusted moves after short genuine switches, interruptions/release elsewhere, Rank/Everyone, library and local-album returns; no claim that these positive cases reproduce the long-suspension bug.
-- Earlier candidate: guest 45-second suspension and host 45-second suspension passed with both-peer receipts, including a host/guest pair in separate browser processes.
-- Final candidate: `/tmp/tierlist-tabs-final-verified/report.json` passed **198** real movements after genuine tab/view switches, interrupted drags, rapid return after release elsewhere, and 45-second guest/host freezes; exact board delivery checked on both peers. System Chromium 148.
-- `/tmp/tierlist-hidden-independent-final/report.json` passed **6** movements with independent Chrome for Testing 145 processes and ordinary 30-second hidden returns (no explicit freezing).
-- `/tmp/tierlist-active-edits-host-suspension/report.json` passed: an active guest's three interim local moves while its independent host was frozen for 45 seconds were verified against the host's exact final board after wake; eight total movement checks in that scenario. No speculative pending-board replay or authentication changes were needed.
-- Unit regressions cover buffered stale timestamps, freeze/transfer detachment, listener cleanup, short switches, and saved seats initialized while hidden. A transient, correctly labelled reconnect must finish before testing movement; this is not counted as an editable-board failure.
-- The first large run's failure was a harness assertion attempting to drag while correctly Reconnecting, plus a temporary-profile cleanup race. The final harness waits for actual editability (still reproduces the stale-green baseline) and retries filesystem cleanup after Chrome exits.
-- **267 repository unit tests passed**, including hidden-before-initialization and pre-ready saved-seat recovery.
-- Live production: `/tmp/tierlist-tabs-production-verified/report.json` passed **18** real movements with independent host/guest browser processes, genuine tab hiding and 45-second suspension of each role. The live source and shell v32 were separately fetched and checked.
-- An unchanged TL5 host accepted an old guest's app update/reload, same-seat/same-board resume, pointer moves, fresh updated joins and automatic reconnect against production; the host was not reset. Category editing remained available; only unsupported tier-exclusion editing stayed disabled.
-- Actual Windows Edge and physical touch/pen devices remain unverified.
+The original forced-reconnect fix was supported by:
+
+- `/tmp/tierlist-guest-wake-diagnostic/report.json`: repeated stale Connected state, host peer removal and missed edit after a 45-second suspension.
+- `/tmp/tierlist-tabs-final-verified/report.json`: 198 movements after genuine tab/view switches and explicit guest/host freezes.
+- `/tmp/tierlist-hidden-independent-final/report.json`: six movements with independent browsers and ordinary 30-second hidden returns.
+- `/tmp/tierlist-tabs-production-verified/report.json`: 18 production movements with independent host/guest browsers.
+
+These files document the original failure and recovery work. New acceptance evidence must additionally prove that healthy ordinary tab switches retain their existing guest transport.

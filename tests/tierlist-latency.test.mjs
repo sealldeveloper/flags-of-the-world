@@ -30,8 +30,10 @@ test('expired or invalid elapsed samples are rejected and rounded measurements s
  for(const elapsed of [-1,35000,Infinity,NaN]){now=100;room.ping('peer',peer);now=100+elapsed;room.hostMessage('peer',{type:'pong',nonce:peer.probe.nonce});assert.equal(peer.rtt,undefined);}
  now=100;room.ping('peer',peer);now=35099.8;room.hostMessage('peer',{type:'pong',nonce:peer.probe.nonce});assert.equal(peer.rtt,34999);
 });
-test('guests echo only bounded nonce probes, validate host latency maps and clear on reconnect/stop',async()=>{
- const {room}=host(),messages=[];room.isHost=false;room.self=guestId;room.connection='host';room.send=(_conn,m)=>messages.push(m);
+test('host and guests echo only bounded nonce probes, validate host latency maps and clear on reconnect/stop',async()=>{
+ const {room,messages:hostMessages}=host();room.hostMessage('peer',{type:'ping',nonce:'e'.repeat(32)});assert.deepEqual(hostMessages.pop(),{conn:'peer',type:'pong',nonce:'e'.repeat(32)});
+ for(const nonce of [undefined,'x'.repeat(100),{},'not-a-nonce']){room.hostMessage('peer',{type:'ping',nonce});assert.deepEqual(hostMessages.pop(),{conn:'peer',type:'pong'});}
+ const messages=[];room.isHost=false;room.self=guestId;room.connection='host';room.send=(_conn,m)=>messages.push(m);
  await room.guestMessage({type:'ping',nonce:'d'.repeat(32)});assert.deepEqual(messages.pop(),{type:'pong',nonce:'d'.repeat(32)});
  for(const nonce of [undefined,'x'.repeat(100),{},'not-a-nonce']){await room.guestMessage({type:'ping',nonce});assert.deepEqual(messages.pop(),{type:'pong'});}
  const values={[hostId]:0,[guestId]:120,[offlineId]:null};await room.guestMessage({type:'latency',values});assert.deepEqual(room.latency,values);

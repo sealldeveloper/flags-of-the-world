@@ -36,7 +36,7 @@ const report={engine,rounds,switchKind,checks:[],trace:[],errors:[],limitations:
  async function switchAway(p){await covers.get(p.context()).bringToFront();await p.waitForFunction(kind=>kind==='window'?!document.hasFocus():document.visibilityState==='hidden',switchKind,{polling:100});assert((await p.evaluate(()=>window.events)).some(e=>e.trusted&&(switchKind==='window'?e.kind==='blur'&&!e.focus:e.kind==='visibilitychange'&&e.visibility==='hidden')),'real trusted focus/visibility transition');}
  for(const [p,other,role]of [[h,g,'host'],[g,h,'guest']]){
   for(let n=0;n<rounds;n++){
-   await activate(p);await switchAway(p);await activate(p);await move(p,role+' '+switchKind+' switch round '+n);
+   await activate(p);const healthyConnection=role==='guest'?await p.evaluate(()=>window.tabRoom.connection):null;await switchAway(p);await activate(p);if(role==='guest')assert.equal(await p.evaluate(()=>window.tabRoom.connection),healthyConnection,'healthy tab switch keeps guest transport');await move(p,role+' '+switchKind+' switch round '+n);
    await p.locator('#tab-everyone').click();assert(await p.locator('#comparison [data-image]').evaluateAll(ns=>ns.every(n=>!n.draggable)));await p.locator('#tab-rank').click();await move(p,role+' Rank/Everyone round '+n);
    await p.locator('#back').click();await other.evaluate(n=>{const r=window.tabRoom,b=structuredClone(r.players.get(r.self).board);b.tiers[1].name='Other peer edit '+n;r.update(b);},n);await p.locator('#return-lobby').click();await move(p,role+' library/return live-peer-edit round '+n);
    // A real tab switch during an unfinished drag must cancel it, never poison future gestures.
@@ -57,14 +57,15 @@ const report={engine,rounds,switchKind,checks:[],trace:[],errors:[],limitations:
  }
  const seconds=Number(process.env.FREEZE_SECONDS||process.env.HIDE_SECONDS||0);
  if(seconds)for(const [p,role]of [[g,'guest'],[h,'host']].filter(([,role])=>!process.env.FREEZE_ROLE||process.env.FREEZE_ROLE===role)){
-  await activate(p);const before=await own(p),cdp=process.env.FREEZE_SECONDS?await p.context().newCDPSession(p):null;await switchAway(p);
-  (report.suspensions??=[]).push({role,seconds,frozen:!!cdp,otherVisibility:await(p===h?g:h).evaluate(()=>document.visibilityState)});
+  await activate(p);const before=await own(p),cdp=process.env.FREEZE_SECONDS?await p.context().newCDPSession(p):null,connectionBefore=role==='guest'&&!cdp&&seconds<35?await p.evaluate(()=>window.tabRoom.connection):null;await switchAway(p);
+  const suspension={role,seconds,frozen:!!cdp,otherVisibility:await(p===h?g:h).evaluate(()=>document.visibilityState)};(report.suspensions??=[]).push(suspension);
   if(cdp)await cdp.send('Page.setWebLifecycleState',{state:'frozen'});
   let expectedGuest=null;
   if(role==='host'&&process.env.EDIT_DURING_HOST_FREEZE){for(let n=0;n<3;n++)await move(g,'guest edit while host frozen '+n,true);expectedGuest=await own(g);}
   await new Promise(resolve=>setTimeout(resolve,seconds*1000));
   if(cdp)await cdp.send('Page.setWebLifecycleState',{state:'active'});
   await activate(p);await p.waitForFunction(()=>window.tabRoom.connected&&!window.tabRoom.disposed,{},{polling:100,timeout:90000});
+  if(connectionBefore!==null){suspension.connectionRetained=await p.evaluate(connection=>window.tabRoom.connection===connection,connectionBefore);assert.equal(suspension.connectionRetained,true,'healthy long-hidden guest keeps transport');}
   assert.deepEqual((await own(p)).board,before.board,'background return preserves ranking');assert.equal((await own(p)).seq,before.seq,'return is not a new ranking edit');
   if(expectedGuest){const guestId=await g.evaluate(()=>window.tabRoom.self),expected=JSON.stringify(expectedGuest.board);await h.waitForFunction(({id,expected})=>JSON.stringify(window.tabRoom.players.get(id)?.board)===expected,{id:guestId,expected},{polling:100,timeout:20000});assert.deepEqual((await own(g)).board,expectedGuest.board,'edits made while host suspended must survive recovery');await receipt(g);}
   await move(p,role+(cdp?' after frozen background':' after long hidden background'));await cdp?.detach();
