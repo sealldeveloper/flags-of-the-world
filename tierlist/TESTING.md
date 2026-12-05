@@ -2,6 +2,8 @@
 
 ## Blank, YouTube and Spotify creation
 
+The card appearance editor was verified in real Chromium and Firefox before generation. Deterministic YouTube and Spotify fixtures confirmed live background/main/alternate text colour updates without additional image reads, direct pixel sampling from selected artwork, preview-track switching, optional provider-label removal, cached Spotify artwork reuse, cancellation without partial saves, and selected colours in the final full-resolution generated cards. The complete flow passed in light and dark themes at 1920, 1024, 390 and 320 pixels with no document overflow. Preview, customized, focus, loading and error screenshots were visually inspected in both browsers; a visual review caught and corrected a checkbox-width inheritance defect before acceptance.
+
 The collection feature passes **170 JavaScript tests and 13 Python helper/bridge tests** from the scoped indexed runtime/test snapshot `d01cae04217555b65960e93567ddc0f622e7a157`, excluding unrelated working-tree edits. Its metadata/policy tests cover provider URL canonicalization, private/mix/track rejection, fixed artwork hosts/paths, modern/legacy YouTube rows, recommendation-versus-playlist continuation scoping, ordered duplicate entries, bounded/incomplete/repeated pagination, Spotify region-restricted track names, largest artwork, and rejection of audio, redirects, arbitrary targets, writes and invalid cursors. Only the fixed YouTube browse endpoint may receive an internal metadata-read POST. Public page scripts, cookies, account access tokens and visitor identifiers are not executed or forwarded.
 
 Real Chromium and Firefox checks on the local preview created **18 Spotify tracks** from Global Warming and **11 YouTube entries** from Big History through the actual New tierlist UI. Every name/order matched the public metadata. All generated data/previews/covers were embedded, and portable files retained every Unranked item. Spotify artwork was downloaded once. Source artwork remained **640×640** and **1280×720** respectively, with exact decoded RGBA pixel equality in the artwork region after captions were appended and the normal lossless codec ran. Network assertions saw no audio/video requests or image-hosting writes. Actual named-card zooms and both-theme 1920/1024/390/320 images were visually inspected.
@@ -61,9 +63,9 @@ python3 tests/tierlist-media-server.test.py
 export PLAYWRIGHT_MODULE=/path/to/playwright
 export CHROMIUM_PATH=/path/to/chromium
 node tests/tierlist-media.cjs
-BROWSER=firefox node tests/tierlist-media.cjs
+BROWSER=firefox FIREFOX_PATH=/path/to/playwright-firefox node tests/tierlist-media.cjs
 node tests/tierlist-media-live.cjs
-BROWSER=firefox node tests/tierlist-media-live.cjs
+BROWSER=firefox FIREFOX_PATH=/path/to/playwright-firefox node tests/tierlist-media-live.cjs
 node tests/tierlist-browser.cjs
 node tests/tierlist-sort-zoom.cjs
 node tests/tierlist-states.cjs

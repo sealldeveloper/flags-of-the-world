@@ -2,7 +2,7 @@ import test from'node:test';import assert from'node:assert/strict';
 import{mediaSource,mediaImageUrl,jsonAfter,MAX_MEDIA_ITEMS}from'../tierlist/media-source.mjs';
 import{parseYoutube,parseYoutubeContinuation,parseSpotify}from'../tierlist/media-parse.mjs';
 import{loadMediaManifest,loadMediaImage}from'../tierlist/media-reader.mjs';
-import{mediaHelperUrl,readMediaCollection}from'../tierlist/media.mjs';import worker from'../tierlist/tiermaker-worker/worker.mjs';
+import{mediaHelperUrl,readMediaCollection,drawNamedMediaCard,mediaCardStyle,DEFAULT_MEDIA_CARD_STYLE}from'../tierlist/media.mjs';import worker from'../tierlist/tiermaker-worker/worker.mjs';
 const YT='https://www.youtube.com/playlist?list=PLabcdefghijklmnopqrstuv',SP='https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy',ART='https://image-cdn-ak.spotifycdn.com/image/ab67616d0000b2732c5b24ecfa39523a75c993c4',ORIGIN='https://puzzle.seall.dev';
 const modern=(id='abcdefghijk',name='A named video')=>({lockupViewModel:{contentId:id,contentType:'LOCKUP_CONTENT_TYPE_VIDEO',metadata:{lockupMetadataViewModel:{title:{content:name},metadata:{contentMetadataViewModel:{metadataRows:[{metadataParts:[{text:{content:'Artist'}}]}]}}}}}});
 const more={continuationItemViewModel:{continuationCommand:{innertubeCommand:{continuationCommand:{token:'next_page',request:'CONTINUATION_REQUEST_TYPE_BROWSE'}}}}};
@@ -38,6 +38,11 @@ test('large sources fail clearly rather than silently truncating',()=>{
 });
 test('production helper routes use the existing read service, while previews remain same-origin',()=>{
  assert(mediaHelperUrl('/media-import',SP,ORIGIN).startsWith('https://puzzle-tierlist-tiermaker.my-account-306.workers.dev/media-import?'));assert(mediaHelperUrl('/media-import',YT,'http://localhost').startsWith('/media-import?'));assert.throws(()=>mediaHelperUrl('/upload',SP,ORIGIN));
+});
+test('named card drawing applies selected colours live and can omit the provider label',()=>{
+ const fills=[],texts=[],context={font:'',fillStyle:'',textAlign:'left',textBaseline:'',measureText:value=>({width:value.length*12}),fillRect(){fills.push(this.fillStyle);},drawImage(){},fillText(value){texts.push({value,colour:this.fillStyle});}},canvas={width:0,height:0,getContext:()=>context},style={background:'#123456',text:'#fedcba',alt:'#abcdef',showProvider:false};
+ const layout=drawNamedMediaCard(canvas,{name:'Track title',artist:'Artist'},0,'spotify',{width:640,height:360},style);assert.equal(fills[0],'#123456');assert(texts.some(entry=>entry.value==='Track title'&&entry.colour==='#fedcba'));assert(texts.some(entry=>entry.value==='Artist'&&entry.colour==='#abcdef'));assert(!texts.some(entry=>entry.value==='Spotify'));assert.equal(layout.artHeight,360);assert(layout.height>360);
+ assert.deepEqual(mediaCardStyle({}),DEFAULT_MEDIA_CARD_STYLE);assert.throws(()=>mediaCardStyle({text:'red'}));assert.throws(()=>mediaCardStyle({showProvider:'yes'}));
 });
 test('read Worker denies writes, unknown destinations, invalid cursors and duplicate parameters without upstream fetches',async()=>{
  const original=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;throw new Error('Not allowed');};try{for(const[request,status]of[[req('/media-import','https://127.0.0.1/private'),400],[req('/media-image','https://p.scdn.co/mp3-preview/x'),400],[req('/media-import',YT,'&cursor=x'),400],[req('/media-import',SP,'&cursor=x&version=2.20261029.11.00'),400],[req('/media-import',YT,'&url='+encodeURIComponent(YT)),400],[req('/media-import',YT,'&method=POST'),400],[new Request('https://reader.example/media-import?url='+encodeURIComponent(YT),{method:'POST',headers:{Origin:ORIGIN}}),405],[new Request('https://reader.example/media-import?url='+encodeURIComponent(YT),{headers:{Origin:'https://other.example'}}),403]])assert.equal((await worker.fetch(request,env)).status,status);assert.equal(calls,0);}finally{globalThis.fetch=original;}

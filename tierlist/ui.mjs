@@ -5,7 +5,7 @@ import {TierRoom, savedInvite} from './room.mjs';
 import {insertionBefore} from './sort.mjs';
 import {openImage,refreshImage} from './viewer.mjs';
 import {importTiermaker,tiermakerUrls} from './tiermaker.mjs';
-import{createMediaTierlist}from'./media.mjs';
+import{createMediaTierlist,readMediaCollection,loadMediaArtwork,drawNamedMediaCard,mediaCardStyle,DEFAULT_MEDIA_CARD_STYLE}from'./media.mjs';
 import {Activity} from './activity.mjs';
 import {contrastInk,randomColour,cleanColour} from './social.mjs';
 import {RatingPanel} from './rating-panel.mjs';
@@ -412,21 +412,53 @@ $('#album-name').addEventListener('change',()=>{
   album.name=$('#album-name').value.trim() || 'Untitled tierlist';queueSave();syncWorkspace();
 });
 for(const tab of ['rank','images','everyone'])$(`[data-tab="${tab}"]`).addEventListener('click',()=>setTab(tab));
-let newController=null;
-function newSourceMode(){
- const kind=$('#new-source').value,blank=kind==='blank';$('#new-url-fields').hidden=blank;$('#new-url').required=!blank;$('#new-url').disabled=blank;$('#new-local-help').hidden=blank;$('#new-url-label').textContent=kind==='spotify'?'Album URL':'Playlist URL';$('#new-url').placeholder=kind==='spotify'?'https://open.spotify.com/album/…':'https://www.youtube.com/playlist?list=…';$('#new-name').placeholder=blank?'Untitled tierlist':'Uses the collection name';$('#new-source-help').textContent=blank?'Start empty and add your own images.':kind==='spotify'?'Each track gets its own name and number, using the album artwork.':'Keeps playlist order and video names. Hidden or unavailable videos are reported, not fetched privately.';$('#confirm-new').textContent=blank?'Create blank tierlist':'Create from '+(kind==='spotify'?'album':'playlist');
+let newController=null,newArtworkController=null,newDraft=null,newPreviewBitmap=null,newPreviewLayout=null,newSampleColour=null;
+const colourIds={background:'#new-card-background',text:'#new-card-text',alt:'#new-card-alt'};
+function closeNewPreview(){newPreviewBitmap?.close();newPreviewBitmap=null;newPreviewLayout=null;newSampleColour=null;$('#new-card-preview').classList.remove('sampling');}
+function resetNewDraft(){newArtworkController?.abort();newArtworkController=null;closeNewPreview();newDraft=null;$('#new-card-editor').hidden=true;$('#new-card-track').replaceChildren();for(const[key,value]of Object.entries(DEFAULT_MEDIA_CARD_STYLE))if(key==='showProvider')$('#new-card-provider').checked=value;else $(colourIds[key]).value=value;$('#new-card-contrast').textContent='';$('#new-card-contrast').classList.remove('warning');}
+function selectedCardStyle(){return mediaCardStyle({background:$('#new-card-background').value,text:$('#new-card-text').value,alt:$('#new-card-alt').value,showProvider:$('#new-card-provider').checked});}
+function colourRgb(value){return[value.slice(1,3),value.slice(3,5),value.slice(5,7)].map(part=>parseInt(part,16));}
+function luminance(value){return colourRgb(value).map(channel=>{const part=channel/255;return part<=.03928?part/12.92:((part+.055)/1.055)**2.4;}).reduce((sum,part,index)=>sum+part*[.2126,.7152,.0722][index],0);}
+function contrastRatio(a,b){const[x,y]=[luminance(a),luminance(b)].sort((left,right)=>right-left);return(x+.05)/(y+.05);}
+function renderNewCardPreview(){
+ if(!newDraft)return;const item=newDraft.collection.items[newDraft.index],style=selectedCardStyle();newPreviewLayout=drawNamedMediaCard($('#new-card-preview'),item,newDraft.index,newDraft.collection.kind,newPreviewBitmap,style);const ratios=[contrastRatio(style.text,style.background),contrastRatio(style.alt,style.background)],low=ratios.some(value=>value<4.5);$('#new-card-contrast').textContent=low?'Some text has low contrast against this background.':'Text contrast is readable against the selected background.';$('#new-card-contrast').classList.toggle('warning',low);
 }
-function newControls(pending){$('#new-source').disabled=pending;$('#new-url').readOnly=pending;$('#new-name').readOnly=pending;$('#confirm-new').disabled=pending;if(pending)$('#confirm-new').textContent='Creating…';else newSourceMode();}
-$('#new').addEventListener('click',()=>{if(busy)return;$('#new-source').value='blank';$('#new-url').value='';$('#new-name').value='';$('#new-progress').textContent='';$('#new-error').textContent='';newControls(false);$('#new-dialog').showModal();$('#new-source').focus();});
-$('#new-source').addEventListener('change',()=>{newSourceMode();$('#new-error').textContent='';$('#new-progress').textContent='';});
-$('#new-dialog').addEventListener('close',()=>{if($('#new-dialog').open||!newController)return;newController.abort();newController=null;busy=false;newControls(false);lockLibrary();if(album)syncWorkspace();});
+function rememberArtwork(url,blob){if(!newDraft||!(blob instanceof Blob))return;newDraft.artwork.delete(url);newDraft.artwork.set(url,blob);while(newDraft.artwork.size>4)newDraft.artwork.delete(newDraft.artwork.keys().next().value);}
+async function loadNewPreview(index,signal){
+ const item=newDraft.collection.items[index];let bitmap=null,message='Choose colours or pick them directly from the artwork.';
+ try{let blob=newDraft.artwork.get(item.image);if(!(blob instanceof Blob)){blob=await loadMediaArtwork(item.image,{signal});rememberArtwork(item.image,blob);}bitmap=await createImageBitmap(blob);signal?.throwIfAborted();}
+ catch(problem){signal?.throwIfAborted();message='Artwork is unavailable for this preview. The generated card will use the selected background.';}
+ closeNewPreview();newPreviewBitmap=bitmap;newDraft.index=index;$('#new-card-track').value=String(index);renderNewCardPreview();$('#new-card-preview-status').textContent=message;
+}
+async function changeNewPreview(index){
+ if(!newDraft)return;newArtworkController?.abort();const controller=new AbortController();newArtworkController=controller;$('#new-card-track').disabled=true;$('#new-card-preview-status').textContent='Loading artwork preview…';
+ try{await loadNewPreview(index,controller.signal);}catch(problem){if(!controller.signal.aborted)$('#new-card-preview-status').textContent=problem.message;}
+ finally{if(newArtworkController===controller){newArtworkController=null;$('#new-card-track').disabled=false;}}
+}
+function newSourceMode(){
+ const kind=$('#new-source').value,blank=kind==='blank';$('#new-url-fields').hidden=blank;$('#new-url').required=!blank;$('#new-url').disabled=blank;$('#new-local-help').hidden=blank;$('#new-url-label').textContent=kind==='spotify'?'Album URL':'Playlist URL';$('#new-url').placeholder=kind==='spotify'?'https://open.spotify.com/album/…':'https://www.youtube.com/playlist?list=…';$('#new-name').placeholder=blank?'Untitled tierlist':'Uses the collection name';$('#new-source-help').textContent=blank?'Start empty and add your own images.':kind==='spotify'?'Preview the album artwork and card colours before generating every named track image.':'Preview a playlist thumbnail and card colours before generating every named video image.';$('#confirm-new').textContent=blank?'Create blank tierlist':newDraft?'Generate tierlist':`Preview ${kind==='spotify'?'album':'playlist'} cards`;
+}
+function newControls(pending,label=''){for(const selector of['#new-source','#new-card-track','#new-card-background','#new-card-text','#new-card-alt','#new-card-provider'])$(selector).disabled=pending;for(const node of document.querySelectorAll('[data-sample-colour]'))node.disabled=pending;$('#new-url').readOnly=pending;$('#new-name').readOnly=pending;$('#confirm-new').disabled=pending;if(pending)$('#confirm-new').textContent=label||'Working…';else newSourceMode();}
+function invalidateNewDraft(){if(!newDraft)return;resetNewDraft();$('#new-progress').textContent='';newSourceMode();}
+$('#new').addEventListener('click',()=>{if(busy)return;resetNewDraft();$('#new-source').value='blank';$('#new-url').value='';$('#new-name').value='';$('#new-progress').textContent='';$('#new-error').textContent='';newControls(false);$('#new-dialog').showModal();$('#new-source').focus();});
+$('#new-source').addEventListener('change',()=>{resetNewDraft();newSourceMode();$('#new-error').textContent='';$('#new-progress').textContent='';});
+$('#new-url').addEventListener('input',invalidateNewDraft);
+$('#new-card-track').addEventListener('change',()=>changeNewPreview(Number($('#new-card-track').value)));
+for(const selector of Object.values(colourIds))$(selector).addEventListener('input',()=>{if(newDraft){newSampleColour=null;$('#new-card-preview').classList.remove('sampling');renderNewCardPreview();$('#new-card-preview-status').textContent='Preview updated. No track images have been generated yet.';}});
+$('#new-card-provider').addEventListener('input',()=>{if(newDraft){renderNewCardPreview();$('#new-card-preview-status').textContent='Preview updated. No track images have been generated yet.';}});
+for(const node of document.querySelectorAll('[data-sample-colour]'))node.addEventListener('click',()=>{if(!newDraft||!newPreviewBitmap){$('#new-card-preview-status').textContent='Choose preview artwork that is available before sampling a colour.';return;}newSampleColour=node.dataset.sampleColour;$('#new-card-preview').classList.add('sampling');$('#new-card-preview').focus();$('#new-card-preview-status').textContent=`Click the artwork to set the ${node.closest('label').querySelector(':scope>span').textContent.toLowerCase()} colour.`;});
+$('#new-card-preview').addEventListener('pointerdown',event=>{if(!newSampleColour||!newPreviewBitmap||!newPreviewLayout)return;const canvas=event.currentTarget,rect=canvas.getBoundingClientRect(),x=Math.max(0,Math.min(canvas.width-1,Math.floor((event.clientX-rect.left)*canvas.width/rect.width))),y=Math.max(0,Math.min(canvas.height-1,Math.floor((event.clientY-rect.top)*canvas.height/rect.height)));if(y>=newPreviewLayout.artHeight){$('#new-card-preview-status').textContent='Click inside the artwork area, above the generated text.';return;}const pixel=canvas.getContext('2d').getImageData(x,y,1,1).data,value='#'+[pixel[0],pixel[1],pixel[2]].map(part=>part.toString(16).padStart(2,'0')).join(''),target=newSampleColour;$(colourIds[target]).value=value;newSampleColour=null;canvas.classList.remove('sampling');renderNewCardPreview();$('#new-card-preview-status').textContent=`${target==='alt'?'Alternate text':target[0].toUpperCase()+target.slice(1)} colour sampled from the artwork.`;});
+$('#new-card-preview').addEventListener('keydown',event=>{if(event.key==='Escape'&&newSampleColour){newSampleColour=null;event.currentTarget.classList.remove('sampling');$('#new-card-preview-status').textContent='Artwork colour sampling cancelled.';}});
+$('#new-dialog').addEventListener('close',()=>{if($('#new-dialog').open)return;newController?.abort();newArtworkController?.abort();newController=null;newArtworkController=null;busy=false;newControls(false);resetNewDraft();lockLibrary();if(album)syncWorkspace();});
 $('#new-form').addEventListener('submit',async event=>{
- event.preventDefault();if(newController||busy)return;const controller=new AbortController();newController=controller;busy=true;newControls(true);lockLibrary();$('#new-error').textContent='';$('#new-progress').textContent='';
+ event.preventDefault();if(newController||busy)return;const controller=new AbortController();newController=controller;busy=true;lockLibrary();$('#new-error').textContent='';$('#new-progress').textContent='';const kind=$('#new-source').value,name=$('#new-name').value.trim(),value=$('#new-url').value;
  try{
-  const kind=$('#new-source').value,name=$('#new-name').value.trim();let next,warnings=[];
-  if(kind==='blank'){next=emptyAlbum();if(name)next.name=name;}else{const result=await createMediaTierlist($('#new-url').value,{kind,name,signal:controller.signal,onProgress:text=>{if(newController===controller)$('#new-progress').textContent=text;}});next=result.album;warnings=result.warnings;}
-  controller.signal.throwIfAborted();const saved=await saveAlbum(next);if(controller.signal.aborted){await refreshLibrary();return;}
-  newController=null;busy=false;newControls(false);lockLibrary();$('#new-dialog').close();await openAlbum(saved);status(`Created ${saved.images.length?saved.images.length+' named images.':'blank tierlist.'}${warnings.length?' '+warnings.join(' '):''}`);
+  if(kind!=='blank'&&!newDraft){
+   newControls(true,'Reading collection…');const collection=await readMediaCollection(value,{kind,signal:controller.signal,onProgress:text=>{if(newController===controller)$('#new-progress').textContent=text;}});controller.signal.throwIfAborted();newDraft={kind,value,collection,artwork:new Map(),index:0};$('#new-card-provider-label').textContent=`Show ${kind==='spotify'?'Spotify':'YouTube'} label`;const select=$('#new-card-track');select.replaceChildren(...collection.items.map((item,index)=>new Option(`${index+1}. ${item.name}`,String(index))));$('#new-card-editor').hidden=false;await loadNewPreview(0,controller.signal);controller.signal.throwIfAborted();$('#new-progress').textContent=`${collection.items.length} public ${collection.items.length===1?'item':'items'} ready to generate.`;return;
+  }
+  newControls(true,kind==='blank'?'Creating…':'Generating images…');let next,warnings=[];
+  if(kind==='blank'){next=emptyAlbum();if(name)next.name=name;}else{if(newDraft.kind!==kind||newDraft.value!==value)throw new Error('The source changed. Preview it again before generating.');const result=await createMediaTierlist(value,{kind,name,signal:controller.signal,collection:newDraft.collection,style:selectedCardStyle(),artwork:newDraft.artwork,onProgress:text=>{if(newController===controller)$('#new-progress').textContent=text;}});next=result.album;warnings=result.warnings;}
+  controller.signal.throwIfAborted();const saved=await saveAlbum(next);if(controller.signal.aborted){await refreshLibrary();return;}newController=null;busy=false;newControls(false);lockLibrary();$('#new-dialog').close();await openAlbum(saved);status(`Created ${saved.images.length?saved.images.length+' named images.':'blank tierlist.'}${warnings.length?' '+warnings.join(' '):''}`);
  }catch(problem){if(!controller.signal.aborted&&newController===controller){$('#new-progress').textContent='';$('#new-error').textContent=problem.message;}}
  finally{if(newController===controller){newController=null;busy=false;newControls(false);lockLibrary();if(album)syncWorkspace();}}
 });
