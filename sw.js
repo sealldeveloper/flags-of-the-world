@@ -1,7 +1,7 @@
 'use strict';
 // Bump the shell version when changing app assets. Never expire puzzle data here.
-const SHELL='puzzle-app-shell-v40', DATA='puzzle-daily-data-v1';
-const PAGES=['/','/crossword/','/crossword-nyt/','/crossword-nytmini/','/crossword-seattle/','/connections-nyt/','/flags/','/tld/','/deadlock-guess-who/','/scattegories/','/scattegories/local/','/jeopardy/','/jeopardy/display.html','/tierlist/','/krillion/','/golly/telecard-builder.html','/golly/telecard-feed.html'];
+const SHELL='puzzle-app-shell-v41', DATA='puzzle-daily-data-v1';
+const PAGES=['/','/crossword/','/crossword-nyt/','/crossword-nytmini/','/crossword-seattle/','/connections-nyt/','/flags/','/tld/','/deadlock-guess-who/','/scattegories/','/scattegories/local/','/jeopardy/','/jeopardy/display.html','/tierlist/','/krillion/','/golly/telecard-builder','/golly/telecard-feed','/golly/telecard-builder.html','/golly/telecard-feed.html'];
 const ASSETS=[
   '/app.webmanifest','/favicon.svg','/golly/golly-face.png','/assets/theme.js','/assets/theme.css','/assets/app.js','/assets/library.mjs','/assets/library.css','/assets/daily.mjs',
   '/assets/app-icon-192.png','/assets/app-icon-512.png','/assets/app-icon-maskable-512.png',
