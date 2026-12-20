@@ -12,6 +12,7 @@
   color-scheme: dark;
   --page: #060f0e; --surface: #0d1c19; --inset: #071211; --edge: #29443e;
   --ink: #edf8f2; --muted: #aac0b9; --accent: #85f5b8; --attention: #ffcb78; --error: #ffa69d;
+  --sequence: #ffb5d5; --unknown: #b5cbff;
   --display: Jersey, 'Courier New', monospace;
   --gap: 16px; --inset-x: clamp(12px, 3vw, 32px);
   background: var(--page); color: var(--ink); font: 16px/1.45 system-ui, sans-serif;
@@ -47,6 +48,12 @@ button[aria-disabled=true] { color: var(--muted); background: #10201e; border-co
 #count { color: var(--ink); font-size: 1rem; margin-right: 12px; }
 #state { font-variant-numeric: tabular-nums; }
 #state.error, .message.error { color: var(--error); }
+.filterbar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin:0 0 16px; font-size:.875rem; color:var(--muted); }
+.filterbar label { color:var(--ink); font-weight:600; }
+.filterbar select { min-height:40px; max-width:100%; padding:8px 32px 8px 10px; border:1px solid #57786e; border-radius:4px; color:var(--ink); background:var(--surface); font:inherit; }
+.filterbar select:hover { border-color:var(--accent); }
+.filterbar select:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.filterbar small { font-size:.8125rem; }
 .message { text-align: center; background: var(--surface); padding: 48px 16px; border: 1px solid var(--edge); }
 .message strong { color: var(--ink); font-weight: 600; display: block; margin-bottom: 4px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr)); gap: var(--gap); }
@@ -67,7 +74,7 @@ button[aria-disabled=true] { color: var(--muted); background: #10201e; border-co
 [data-status="4"] { color: #c1ec8f; }
 [data-status="5"] { color: var(--error); }
 .record {
-  flex: auto; display: grid; grid-template-columns: 35% minmax(0, 1fr); gap: 6%;
+  display: grid; grid-template-columns: 35% minmax(0, 1fr); gap: 6%;
   align-items: center; padding: 18px 0; font-size: .875rem;
 }
 .info { min-width: 0; }
@@ -83,14 +90,20 @@ dt { color: var(--muted); }
 .warning { font-size: .8125rem; font-weight: 600; margin-top: 8px; }
 .nonstandard { font-size: .8125rem; text-align: center; padding: 16px 4px; color: var(--muted); }
 .nonstandard strong { display: block; color: var(--ink); margin-bottom: 6px; }
-.history { border-top: 1px solid var(--edge); padding: 12px 0; font-size: .8125rem; }
+/* Keep previews aligned when a neighbour has a longer history. */
+.history { flex: auto; border-top: 1px solid var(--edge); padding: 12px 0; font-size: .8125rem; }
 .history h3 { margin: 0 0 4px; font: 600 .875rem/1.35 system-ui,sans-serif; }
 .history ol { margin: 0; padding: 0; list-style: none; font-variant-numeric: tabular-nums; }
-.history li { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 4px 12px; align-items: baseline; padding: 2px 0; }
+.history li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 4px 12px; align-items: baseline; padding: 2px 0; }
 .history .day { grid-column: 1/-1; color: var(--muted); }
 .history li + li .day { padding-top: 4px; }
 .history time { color: var(--muted); }
-.history .event { text-align: right; }
+.history .event { grid-column: 3; text-align: right; }
+.sequence-flag { font-weight: 600; color: var(--sequence); }
+.code-flag { font-weight: 600; color: var(--unknown); }
+.history-note { --marker: var(--unknown); margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--marker); color: var(--muted); }
+.history-note.unusual { --marker: var(--sequence); }
+.history-note strong { display: block; font-weight: 600; color: var(--marker); text-wrap: balance; }
 #history-warning { color: var(--error); }
 details { border-top: 1px solid var(--edge); }
 summary {
@@ -162,6 +175,17 @@ footer strong { color: var(--ink); display: block; margin-bottom: 4px; font-weig
       <button id="refresh" type="button"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M17 3v6h-6M17 9a7 7 0 1 0-1 5"/></svg>Refresh</button>
     </div>
   </div>
+  <div class="filterbar">
+    <label for="card-filter">Show cards</label>
+    <select id="card-filter" aria-describedby="filter-help">
+      <option value="all">All loaded cards</option>
+      <option value="flagged">Either warning</option>
+      <option value="sp">Over SP budget</option>
+      <option value="sequence">Unusual status sequence</option>
+      <option value="unknown">Unknown status code</option>
+    </select>
+    <small id="filter-help">Filters only loaded cards; status history exists only in this browser.</small>
+  </div>
   <p id="history-warning" class="message" role="status" hidden>Browser storage unavailable. New status observations will be lost on reload.</p>
   <section id="cards" class="cards" aria-label="Public card feed"></section>
   <div id="empty" class="message"><strong>Loading cards…</strong>Checking the latest submissions.</div>
@@ -189,7 +213,11 @@ footer strong { color: var(--ink); display: block; margin-bottom: 4px; font-weig
         <p class="warning" hidden>Exceeds in-game SP budget</p>
       </div>
     </div>
-    <section class="history" aria-label="Observed status history"><h3>Status history</h3><ol></ol></section>
+    <section class="history" aria-label="Observed status history">
+      <h3>Status history</h3>
+      <ol></ol>
+      <p class="history-note" hidden><strong></strong> Local observations can’t identify the source: sender, recipient, mod or manual update.</p>
+    </section>
     <details><summary>View sanitized JSON</summary><pre tabindex="0" aria-label="Sanitized card JSON"></pre></details>
   </article>
 </template>
@@ -265,20 +293,58 @@ function observeStatuses(cards){
   if(raw===storedHistory)return;
   try{localStorage.setItem(HISTORY_KEY,raw);storedHistory=raw}catch{historyInMemory()}
 }
-function renderHistory(node,id){
-  const events=histories.get(id);
-  if(!events||node._latest===events.at(-1))return;
-  node._latest=events.at(-1);
-  const list=node._history || (node._history=node.querySelector('.history ol'));
-  list.replaceChildren();let previousDay;
-  for(const [at,status] of events){
-    const row=document.createElement('li'),day=historyDay.format(at);
-    if(day!==previousDay){const label=document.createElement('span');label.className='day';label.textContent=day;row.append(label);previousDay=day;}
-    const time=document.createElement('time'),event=document.createElement('span');
-    time.dateTime=new Date(at).toISOString();time.textContent=historyTime.format(at);
-    event.className='event';event.textContent=HISTORY_STATUS[status]??`Unknown (${status})`;
-    row.append(time,event);list.append(row);
+// Compare adjacent local observations only. Polls can skip any number of steps,
+// and Died → Played can be a replay (Unkillable). Only 4 and 5 end the wait
+// in TelegrapherBossOpponent. NUM_STATUSES (6) isn't a gameplay state.
+function unusualChange(from, to) {
+  if (!HISTORY_STATUS[from] || !HISTORY_STATUS[to] || from === to) return '';
+  if (from === 4 || from === 5) return 'After result';
+  if (to === 0 || (to === 1 && from > 1)) return 'Reversal';
+  return '';
+}
+function renderHistory(node, id) {
+  const events = histories.get(id);
+  if (!events || node._latest === events.at(-1)) return;
+  node._latest = events.at(-1);
+  const list = node._history || (node._history = node.querySelector('.history ol'));
+  list.replaceChildren();
+  let previousDay, previousStatus, unusual = false, unknown = false;
+  for (const [at, status] of events) {
+    const row = document.createElement('li'), day = historyDay.format(at);
+    if (day !== previousDay) {
+      const label = document.createElement('span');
+      label.className = 'day';
+      label.textContent = day;
+      row.append(label);
+      previousDay = day;
+    }
+    const time = document.createElement('time');
+    time.dateTime = new Date(at).toISOString();
+    time.textContent = historyTime.format(at);
+    row.append(time);
+    const reason = unusualChange(previousStatus, status);
+    if (reason || !HISTORY_STATUS[status]) {
+      const flag = document.createElement('span');
+      flag.className = reason ? 'sequence-flag' : 'code-flag';
+      flag.textContent = reason || 'Outside 0–5';
+      row.append(flag);
+      if (reason) unusual = true;
+      else unknown = true;
+    }
+    const event = document.createElement('span');
+    event.className = 'event';
+    event.textContent = HISTORY_STATUS[status] ?? `Unknown (${status})`;
+    row.append(event);
+    list.append(row);
+    previousStatus = status;
   }
+  const note = node.querySelector('.history-note');
+  note.hidden = !unusual && !unknown;
+  node.classList.toggle('sequence-anomaly', unusual);
+  node.classList.toggle('unknown-code', unknown);
+  note.classList.toggle('unusual', unusual);
+  note.querySelector('strong').textContent = unusual ? 'Unusual sequence. Not proof of cheating.' :
+    unknown ? 'Unknown codes don’t imply wrongdoing.' : '';
 }
 
 // Keep a strict public projection even if the response ever gains new fields.
@@ -429,6 +495,26 @@ function preview(c, sigils, points) {
 }
 
 const seen = new Map();
+function applyFilter() {
+  const filter = $('card-filter').value;
+  let visible = 0;
+  for (const {node} of seen.values()) {
+    const match = filter === 'all' ||
+      (filter === 'flagged' && (node.classList.contains('over') || node.classList.contains('sequence-anomaly'))) ||
+      (filter === 'sp' && node.classList.contains('over')) ||
+      (filter === 'sequence' && node.classList.contains('sequence-anomaly')) ||
+      (filter === 'unknown' && node.classList.contains('unknown-code'));
+    node.hidden = !match;
+    if (match) visible++;
+  }
+  const total = seen.size;
+  $('count').textContent = filter === 'all' ? `${total} card${total === 1 ? '' : 's'}` : `${visible} of ${total} cards`;
+  $('empty').hidden = total > 0 && (filter === 'all' || visible > 0);
+  $('empty').classList.remove('error');
+  $('empty').textContent = total ? 'No matching cards loaded. Load older cards or keep watching for changes.' :
+    'No public cards yet. Waiting for new submissions…';
+}
+$('card-filter').addEventListener('change', applyFilter);
 function upsert(c) {
   const previous = seen.get(c.objectId);
   const node = previous?.node ?? $('entry').content.firstElementChild.cloneNode(true);
@@ -466,7 +552,13 @@ function merge(data, offset) {
   if (offset) paged = true;
   if (offset || !paged) nextOffset = data.nextOffset;
   const cards = $('cards');
-  const validCards=data.cards.map(publicCard).filter(Boolean);
+  // Duplicate rows in a single snapshot aren't successive observations.
+  const byId = new Map();
+  for (const row of data.cards) {
+    const card = publicCard(row);
+    if (card) byId.set(card.objectId, card);
+  }
+  const validCards = [...byId.values()];
   observeStatuses(validCards);
   let before = cards.firstElementChild;
   for (const c of validCards) {
@@ -479,10 +571,7 @@ function merge(data, offset) {
       before = node.nextElementSibling;
     }
   }
-  $('count').textContent = `${seen.size} card${seen.size === 1 ? '' : 's'}`;
-  $('empty').hidden = seen.size > 0;
-  $('empty').classList.remove('error');
-  $('empty').textContent = 'No public cards yet. Waiting for new submissions…';
+  applyFilter();
   $('older').parentElement.hidden = nextOffset === null;
 }
 async function load(offset=0) {

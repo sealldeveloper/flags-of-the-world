@@ -11,13 +11,14 @@
 :root {
   color-scheme: dark;
   --text: #e3fce7; --muted: #a7c9bd; --green: #80ffad; --gold: #ffcf69; --red: #ff9087;
-  --edge: #325a50; --rule: #27453f; --well: #0e211f; --surface: #091513;
+  --edge: #40695d; --rule: #2d5046; --well: #0e211f; --surface: #091513;
+  --focus: #fff9c6; --blue: #86d9fa; --control: #0c1e1b; --gap: clamp(12px, 2vw, 20px);
   --display: Jersey, 'Courier New', monospace;
   font: clamp(12px, min(1.17vw, 1.82vh), 18px)/1 var(--display);
   background: #030908; color: var(--text);
 }
 * { box-sizing: border-box; }
-body, h1, h2, p, figure { margin: 0; }
+body, h1, h2, h3, h4, p, figure { margin: 0; }
 body {
   min-height: 100vh; min-height: 100svh; padding: 2vh 2vw; display: grid; place-items: center;
   background: #071310;
@@ -27,39 +28,36 @@ button, input, select, textarea { color: inherit; font: inherit; margin: 0; bord
 button, select { cursor: pointer; touch-action: manipulation; }
 button { border: 0; background: none; padding: 0; display: inline-flex; align-items: center; justify-content: center; gap: .55rem; letter-spacing: .03em; text-transform: uppercase; }
 button:disabled { cursor: not-allowed; }
-button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid #fff9c6; outline-offset: 3px; z-index: 2; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; z-index: 2; }
 ::selection { color: #081512; background: var(--green); }
 svg { fill: currentColor; flex: none; }
 .defs { position: absolute; width: 0; height: 0; }
 .icon { width: 1em; height: 1em; shape-rendering: crispEdges; pointer-events: none; }
 img { image-rendering: pixelated; user-select: none; pointer-events: none; }
-/* The frame and the raster belong to the screen, not to individual control panels. */
 .console {
-  width: min(80rem, 96vw); padding: 2rem 2.8rem 2.55rem; position: relative;
-  background: #081311;
-  box-shadow: 0 0 0 1px #142e29, 0 0 0 6px #050d0c, 0 0 0 7px #1b3c34, 0 1rem 5rem #000b, inset 0 0 3rem #000a;
-  border: 2px solid #356451; border-radius: 10px;
+  width: min(80rem, 96vw); padding: 1.65rem 2.5rem 2rem;
+  background: var(--surface); border: 2px solid var(--edge); border-radius: 4px;
 }
-.console::after {
-  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; border-radius: inherit;
-  background: none;
-}
-header, .tools, .line, .dialog-head, .dialog-actions { display: flex; align-items: center; }
-header { gap: 1rem; padding-bottom: 1.45rem; border-bottom: 2px solid var(--edge); margin-bottom: 2.1rem; }
-h1 { color: var(--text); font-size: 3.26rem; letter-spacing: .018em; text-transform: uppercase; font-weight: normal; }
-h1 span { color: var(--green); text-shadow: 0 0 .65rem #76ff9c4a; }
-.tools { gap: .8rem; }
-.btn { font: 1.5rem/1 var(--display); background: #0c1e1b; border: 2px solid var(--edge); color: #bcdfce; padding: 0 1rem; min-height: max(2.75rem, 38px); }
+header, nav, .toolbar, .tools, .line, .dialog-head, .dialog-actions { display: flex; align-items: center; }
+header, .toolbar { justify-content: space-between; gap: .8rem; }
+header { padding-bottom: 1.2rem; border-bottom: 2px solid var(--rule); margin-bottom: 1.65rem; }
+h1 { font: 3.26rem/1 var(--display); letter-spacing: .018em; text-transform: uppercase; }
+h1 span { color: var(--green); }
+nav, .tools { gap: .65rem; }
+.btn { font: 1.5rem/1 var(--display); background: var(--control); border: 2px solid var(--edge); color: #c7e7d8; padding: 0 .8rem; min-height: max(2.75rem, 38px); }
+nav .btn { font-size: 1.75rem; padding: 0 1rem; min-height: max(3.15rem, 40px); }
+nav #activity:not(:hover,:active) { color: var(--green); border-color: #528d71; }
+#feed { display:inline-flex; align-items:center; gap:.55rem; text-transform:uppercase; text-decoration:none; letter-spacing:.03em; }
 .btn .icon { font-size: .85em; }
-.btn:hover:not(:disabled), .tile:hover:not(:disabled), .step:hover:not(:disabled) { color: #d9ffe4; border-color: var(--green); background: #173a2c; }
-.btn:active:not(:disabled), .step:active:not(:disabled) { color: #041510; background: var(--green); }
-.btn:disabled { background: #182623; color: #91a49f; border-color: #42514c; box-shadow: none; }
+.btn:hover:not(:disabled,[aria-disabled=true]), .tile:hover:not(:disabled,[aria-disabled=true]), .step:hover:not(:disabled) { color: #d9ffe4; border-color: var(--green); background: #173a2c; }
+.btn:active:not(:disabled,[aria-disabled=true]), .step:active:not(:disabled) { color: #041510; background: var(--green); }
+.btn:disabled, .btn[aria-disabled=true] { background: #182623; color: #a2b7b0; border-color: #42514c; box-shadow: none; }
+.btn[aria-disabled=true] { cursor:wait; }
 .workspace { display: grid; grid-template-columns: 42% minmax(0, 1fr); gap: 3.3rem; min-height: 38.9rem; }
 /* Live card. The sprite coordinates are relative to the 140 x 200 P03 frame. */
 .preview {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2rem;
   background: #071210;
-  box-shadow: inset 0 0 2.8rem #0009;
 }
 .preview::before, .preview::after {
   --line: linear-gradient(#559b73 0 0); content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -80,11 +78,11 @@ h1 span { color: var(--green); text-shadow: 0 0 .65rem #76ff9c4a; }
 .assembly { left: 8.5%; top: 7%; width: 83%; height: 45.8%; image-rendering: pixelated; }
 .portrait-arrow {
   position: absolute; top: var(--y); transform: translateY(-50%); width: max(2.9rem, 36px); aspect-ratio: 1;
-  color: var(--gold); border: 2px solid #daaa52; background: #1b2018; box-shadow: inset 0 0 0 2px #0d1612, 0 0 .6rem #ffc35a18;
+  color: var(--gold); border: 2px solid #daaa52; background: #1b2018;
 }
 .portrait-arrow.left { right: 108%; }
 .portrait-arrow.right { left: 108%; }
-.portrait-arrow .icon { width: 62%; height: 62%; filter: drop-shadow(0 0 4px #ffd9676b); }
+.portrait-arrow .icon { width: 62%; height: 62%; }
 .right .icon { transform: rotate(180deg); }
 .portrait-arrow:hover { color: #fff1bf; border-color: #ffe496; background: #433519; }
 .portrait-arrow:active { background: var(--gold); color: #170f05; }
@@ -97,21 +95,20 @@ h1 span { color: var(--green); text-shadow: 0 0 .65rem #76ff9c4a; }
 figcaption { display: flex; align-items: center; gap: 1rem; padding-inline: 4px; color: #b1ffc2; text-shadow: -2px 2px #254b9d, 0 0 10px #67ff8955; font-size: 2.65rem; letter-spacing: .035em; }
 figcaption::before, figcaption::after { content: ''; width: .24em; height: .24em; background: #6ef39b; transform: rotate(45deg); box-shadow: 0 0 7px #68ff9877; }
 /* Editor */
-.editor { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 1.4rem; }
+.editor { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 1.1rem; }
 .line { gap: 1rem; margin-bottom: .77rem; min-height: 2rem; }
 h2, .dialog-title { font: 2rem/1 var(--display); color: var(--green); text-transform: uppercase; letter-spacing: .055em; }
 .line::after { content: ''; flex: auto; height: 2px; background: var(--rule); }
 .line > :not(h2) { order: 1; }
 .meta { color: var(--muted); font-size: 1.55rem; letter-spacing: .04em; }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
-.stepper { background: var(--well); border: 2px solid var(--edge); height: 3.85rem; display: grid; grid-template-columns: 25% 50% 25%; position: relative; box-shadow: inset 0 2px 3px #0006; }
+.stepper { background: var(--well); border: 2px solid var(--edge); height: 3.85rem; display: grid; grid-template-columns: 25% 50% 25%; position: relative; container-type:inline-size; }
 .stepper:focus-within { border-color: #a2caad; }
 .step { color: var(--gold); font-size: 1.5rem; }
-.step .icon { filter: drop-shadow(0 0 .38rem #ffd25b40); }
 .step:disabled { color: #958154; }
 .stepper select, .stepper input {
   background: none; border: none; appearance: none; text-align: center; text-align-last: center;
-  font-size: 2.24rem; padding: 0; color: var(--text); width: 100%;
+  font-size: min(2.24rem, 20cqw); padding: 0; color: var(--text); width: 100%;
 }
 .stepper select:hover { color: var(--gold); }
 option { color: #ddffee; background: var(--surface); font: 16px monospace; }
@@ -140,7 +137,7 @@ option { color: #ddffee; background: var(--surface); font: 16px monospace; }
 .tip, .toast { z-index: 6; position: fixed; font: 14px/1.4 system-ui, sans-serif; padding: 9px 13px; background: #091714; border: 1px solid #68b68f; box-shadow: 0 5px 16px #000a; color: #e5fff2; max-width: min(300px, 94vw); pointer-events: none; }
 .toast { bottom: 18px; left: 50%; transform: translateX(-50%); text-align: center; width: max-content; }
 /* Request editor and transfer review */
-.switch { margin-left:auto; display:flex; }
+.switch { display:flex; }
 .switch .btn + .btn { margin-left:-2px; }
 .switch .btn[aria-pressed=true] { color:var(--green); background:#1a3c2b; border-color:#74ce92; z-index:1; }
 .switch .btn:focus-visible { z-index:2; }
@@ -161,21 +158,26 @@ option { color: #ddffee; background: var(--surface); font: 16px monospace; }
 #no-preview { padding:16px; text-align:center; max-width:320px; color:var(--muted); font-size:2rem; text-transform:uppercase; }
 #no-preview svg { display:block; margin:0 auto 12px; font-size:2.6rem; }
 #no-preview p { margin-top:8px; text-transform:none; }
-body:has(dialog[open]) { overflow:hidden; }
+html:has(dialog[open]) { overflow:hidden; }
 dialog {
   background:var(--surface); color:#d6eae0; border:2px solid #589877; width:min(94vw,640px);
-  max-height:94vh; max-height:94dvh; padding:clamp(16px,3vw,30px); font:15px/1.45 system-ui,sans-serif;
-  box-shadow:0 12px 70px #000c; scrollbar-color:var(--edge) var(--surface); overflow-wrap:anywhere;
+  max-height:94vh; max-height:94dvh; padding:0; font:15px/1.45 system-ui,sans-serif;
+  scrollbar-color:var(--edge) var(--surface); overflow-wrap:anywhere; overscroll-behavior:contain;
+  scroll-padding:96px 0 16px;
 }
 dialog::backdrop { background:#010706cd; }
-.dialog-head { justify-content:space-between; gap:12px; border-bottom:1px solid var(--edge); padding-bottom:14px; }
+.dialog-head {
+  justify-content:space-between; gap:12px; padding:12px var(--gap); border-bottom:1px solid var(--edge);
+  position:sticky; top:0; background:var(--surface); z-index:3;
+}
+.dialog-body { padding:0 var(--gap) var(--gap); }
 .dialog-title { font-size:clamp(28px,4vw,36px); }
 .close { min-width:36px; height:36px; color:var(--green); font-size:21px; border:1px solid var(--edge); }
 .close:hover:not(:disabled) { background:var(--edge); }
 dialog p, .check, .dialog-actions, .entry, details, #json { margin-top:14px; }
 .entry { display:block; }
-summary { color:var(--gold); cursor:pointer; }
-summary:focus-visible, pre:focus-visible { outline:2px solid #fff9c6; outline-offset:2px; }
+summary { color:var(--gold); cursor:pointer; padding-block:8px; }
+summary:hover { color:var(--focus); text-decoration:underline; }
 .small { color:#aed0bf; font-size:14px; }
 .check { display:flex; gap:10px; cursor:pointer; }
 .check input { accent-color:var(--gold); width:19px; height:19px; flex:none; margin-top:2px; }
@@ -184,37 +186,104 @@ textarea, pre { height:clamp(120px,28vh,300px); overflow-wrap:anywhere; resize:v
 pre { white-space:pre-wrap; overflow:auto; height:auto; max-height:200px; }
 #raw { flex:auto; height:14rem; resize:none; margin-top:12px; }
 #raw[aria-invalid=true] { border-color:var(--red); }
-#sent-history { margin:12px 0; padding-left:22px; max-height:160px; overflow:auto; color:#bad9c7; font-size:14px; }
-#sent-history li { margin:5px 0; }
 .received-view { margin:15px 0 0; display:flex; flex-direction:column; align-items:center; gap:10px; padding:12px; background:#071210; border:1px solid var(--edge); }
 .received-view .card { width:150px; flex:none; }
 .received-view figcaption { font-size:25px; text-align:center; }
 .received-view .card-stats { font-size:48px; }
 .received-view .portrait-arrow { display:none; }
-#activity-tools section { margin-top:18px; border-top:1px solid var(--edge); padding-top:12px; }
-#activity-tools h3 { margin:0 0 7px; font-size:17px; }
-#activity-tools section p { margin-top:8px; }
-.entry input { font-size:16px; }
+.entry input, .entry select { font:16px/1.25 system-ui,sans-serif; min-height:44px; }
 .entry input::placeholder { color:#93b6a5; opacity:1; }
 .dialog-actions { gap:10px; flex-wrap:wrap; }
 dialog .btn { font-size:23px; min-height:42px; flex:1 auto; }
 dialog p:empty { display:none; }
+/* Activity: read-only observations and live reports have separate controls and feedback. */
+dialog:has(#activity-tools:not([hidden])) { width:min(96vw, 980px); }
+#activity-tools { padding-top:16px; font-size:14px; }
+#activity-tools p { margin:0; }
+.activity-grid { display:grid; grid-template-columns:minmax(0,1.24fr) minmax(0,1fr); gap:var(--gap); margin-top:16px; }
+.activity-grid section { min-width:0; background:var(--well); padding:var(--gap); border-top:2px solid var(--edge); }
+.activity-grid h3 { font:28px/1 var(--display); letter-spacing:.04em; text-transform:uppercase; display:flex; align-items:center; gap:10px; }
+.activity-grid h3 .icon { font-size:20px; color:var(--green); }
+.activity-grid h3 span { margin-left:auto; font:600 12px/1.3 system-ui,sans-serif; letter-spacing:.04em; color:var(--muted); }
+.activity-grid h4, .report-form { border-top:1px solid var(--edge); margin-top:16px; padding-top:16px; }
+.activity-grid h4 { font-size:16px; display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+.activity-grid h4 span { font-size:13px; font-weight:400; color:var(--muted); }
+.activity-grid .identity { color:var(--muted); padding-top:8px; }
+.identity code { font:14px/1.4 ui-monospace,monospace; color:var(--text); }
+.last-status { display:block; font-size:18px; font-weight:650; padding-top:8px; }
+[data-status] { color:var(--gold); }
+[data-status='1'], [data-status='2'] { color:var(--blue); }
+[data-status='3'], [data-status='5'] { color:var(--red); }
+[data-status='4'] { color:var(--green); }
+#last-check { color:var(--muted); font-variant-numeric:tabular-nums; padding-top:4px; }
+#last-check time { white-space:nowrap; }
+.watch-controls { display:flex; align-items:center; gap:8px 16px; flex-wrap:wrap; margin:16px 0 6px; }
+.watch-controls .check { margin:0; min-height:38px; align-items:center; }
+.watch-controls input { margin:0; cursor:pointer; }
+.watch-controls .check:has(:disabled) { color:var(--muted); cursor:not-allowed; }
+.watch-controls .check:has(:checked) { color:var(--gold); }
+.watch-controls .btn { flex:none; min-width:170px; }
+#activity-tools .btn { min-height:44px; padding:0 14px; font-size:22px; }
+#activity-tools .feedback:not(:empty) { margin-top:12px; }
+#refresh-status[aria-disabled=true] .icon { visibility:hidden; }
+#sent-history {
+  margin:12px 0 0; padding:0 12px; list-style:none; background:var(--surface);
+  max-height:clamp(180px,29dvh,280px); overflow:auto; font-variant-numeric:tabular-nums;
+}
+#sent-history li { position:relative; padding:10px 0 10px 20px; }
+#sent-history li::before { content:''; position:absolute; left:3px; top:0; bottom:0; width:2px; background:var(--edge); }
+#sent-history li:first-child::before { top:20px; }
+#sent-history li:last-child::before { bottom:calc(100% - 20px); }
+#sent-history strong::before { content:''; position:absolute; left:0; top:16px; width:8px; height:8px; background:currentColor; }
+#sent-history strong { display:block; margin-bottom:2px; }
+.stamp { display:flex; flex-wrap:wrap; column-gap:8px; color:var(--muted); font-size:13px; }
+.stamp span { flex:0 0 100px; }
+.stamp time { color:var(--text); }
+#history-empty { padding-top:12px; }
+.report-form { display:grid; gap:12px; }
+.report-form .entry { margin:0; font-size:16px; font-weight:600; }
+.report-form .entry:has(:disabled) { color:var(--muted); }
+.report-form select:disabled { opacity:1; color:#a1b5ad; background:#16231f; border-color:#42514c; }
+#custom-status[aria-invalid=true] { border-color:var(--red); }
+#custom-status-wrap .small { display:block; font-weight:400; margin-top:4px; }
+@media (max-width: 850px) {
+  .activity-grid { grid-template-columns:100%; }
+  dialog:has(#activity-tools:not([hidden])) { width:min(96vw,600px); max-width:calc(100vw - 16px); }
+}
+@media (max-width: 480px) {
+  .activity-grid section { padding:12px; }
+  #activity-tools { padding-top:12px; }
+  .activity-grid h3 { font-size:25px; }
+  #sent-history { padding:0 8px; }
+  #sent-history li { padding-left:16px; }
+  .stamp span { flex-basis:90px; }
+}
+@media (max-width: 369px) {
+  .activity-grid h3 { gap:8px; font-size:23px; }
+  .stamp { margin-top:4px; }
+  .stamp span { flex-basis:100%; }
+  .watch-controls .btn { width:100%; }
+}
 @media (max-width: 1000px) and (min-width: 781px) {
   .console { padding: 1.7rem; }
   .workspace { gap: 2rem; grid-template-columns: 40% minmax(0, 1fr); min-height: 36rem; }
   .portrait-arrow.left { right: 103%; } .portrait-arrow.right { left: 103%; }
   .trio { gap: .5rem; }
-  .actions .btn, .stepper select { font-size: 1.7rem; }
+  .actions .btn { font-size: 1.7rem; }
+  .toolbar .btn { padding: 0 .5rem; }
   .card-stats { font-size: 7vw; }
   figcaption { font-size: 2.25rem; }
 }
 @media (max-width: 780px) {
   body { padding: 0; }
   .console { width: min(100%, 540px); box-shadow: none; padding: 14px clamp(10px, 3.8vw, 22px) 18px; border: 0; border-radius: 0; }
-  header { display:grid; grid-template-columns: 1fr auto; gap: 8px; padding-bottom: 12px; margin-bottom: 13px; }
-  h1 { font-size: clamp(23px, 6.9vw, 35px); }
-  .switch { grid-row:2; grid-column:1/-1; width:100%; }
-  .switch .btn { min-height:36px; flex:1; font-size:19px; }
+  header { gap:6px; white-space:nowrap; padding-bottom:8px; margin-bottom:10px; }
+  h1 { font-size:clamp(23px, 6.5vw, 31px); }
+  h1 span { display:block; }
+  nav { gap:6px; }
+  nav .btn { font-size:clamp(17px,4.7vw,21px); gap:5px; min-height:38px; padding:0 6px; }
+  .switch { flex:1; }
+  .switch .btn { min-height:36px; flex:1; font-size:19px; padding:0 .4rem; }
   .tools { gap: 6px; }
   #source { font-size:16px; }
   #raw { height:202px; font-size:13px; }
@@ -227,20 +296,19 @@ dialog p:empty { display:none; }
   .actions .icon { display:none; }
   .tools span { display: none; }
   .tools .btn { min-height: 36px; width: 36px; padding: 0; font-size: 22px; }
-  .workspace { grid-template-columns: 100%; gap: 14px; }
+  .workspace { grid-template-columns: 100%; gap: 12px; }
   .preview { padding: 11px 0 7px; gap: 7px; }
-  .card { width: clamp(137px, 18svh, 186px); max-width: 53%; }
+  .card { width: clamp(137px, 17svh, 186px); max-width: 53%; }
   .portrait-arrow { top: calc(30% + (var(--y) - 30%) * 1.22); }
   .card-stats { font-size: clamp(42px, 5.5svh, 55px); }
   .portrait-arrow.left { right: 112%; } .portrait-arrow.right { left: 112%; }
   figcaption { font-size: 25px; }
-  .line { min-height: 23px; margin-bottom: 6px; gap: 10px; }
-  .editor { gap: 12px; }
+  .line { min-height: 23px; margin-bottom: 6px; gap: 8px; }
+  .editor { gap: 10px; }
   .trio { gap: 6px; }
   .stepper { height: 42px; }
   #stats .stepper { grid-template-columns: 33% 34% 33%; }
   .step { font-size: 15px; }
-  .stepper select { font-size: clamp(18px, 5.5vw, 25px); }
   .stepper input { font-size: 28px; }
   .stat-label { gap: 4px; margin-bottom: 4px; font-size: 17px; }
   #abilities { gap: 4px; }
@@ -250,8 +318,12 @@ dialog p:empty { display:none; }
   dialog { font-size: 14px; line-height: 1.38; }
   dialog p, .check, .entry, .dialog-actions, details { margin-top: 11px; }
 }
+@media (max-width: 470px) {
+  nav .icon { display:none; }
+}
 @media (max-width: 349px) {
   .console { padding-inline: 9px; }
+  nav .btn { padding:0 4px; }
   #abilities { grid-template-columns: repeat(4, 1fr); }
   .tile { aspect-ratio: 1.55; }
   .actions .btn { font-size:15px; }
@@ -263,6 +335,8 @@ dialog p:empty { display:none; }
 </head>
 <body>
 <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="history" viewBox="0 0 16 16"><path d="M0 2h3v3H0zm0 5h3v3H0zm0 5h3v3H0zM5 2h11v2H5zm0 5h8v2H5zm0 5h11v2H5z"/></symbol>
+  <symbol id="forward" viewBox="0 0 16 16"><path d="M7 2h8v8h-2V6h-2v2H9v2H7v2H5v2H2v-3h2V9h2V7h2V5h2V4H7z"/></symbol>
   <symbol id="chevron" viewBox="0 0 12 12"><path d="M7 1h3v2H8v2H6v2h2v2h2v2H7V9H5V7H3V5h2V3h2z"/></symbol>
   <symbol id="plus" viewBox="0 0 12 12"><path d="M5 1h2v4h4v2H7v4H5V7H1V5h4z"/></symbol>
   <symbol id="minus" viewBox="0 0 12 12"><path d="M1 5h10v2H1z"/></symbol>
@@ -280,14 +354,10 @@ dialog p:empty { display:none; }
 <main class="console">
   <header>
     <h1><span>Golly</span> Card Builder</h1>
-    <div class="switch" role="group" aria-label="Request body source">
-      <button class="btn" id="guided" aria-pressed="true">Guided</button>
-      <button class="btn" id="advanced" aria-pressed="false"><svg class="icon"><use href="#code"/></svg>Advanced</button>
-    </div>
-    <div class="tools" id="guided-tools">
-      <button class="btn" id="randomize" aria-label="Randomize card" title="Randomize card"><svg class="icon"><use href="#die"/></svg><span>Randomize</span></button>
-      <button class="btn" id="reset" aria-label="Reset card" title="Reset card"><svg class="icon"><use href="#undo"/></svg><span>Reset</span></button>
-    </div>
+    <nav aria-label="Cards">
+      <button class="btn" id="activity" aria-haspopup="dialog" aria-controls="review"><svg class="icon" aria-hidden="true"><use href="#history"/></svg>Card activity</button>
+      <a class="btn" id="feed" href="telecard-feed.html">Card feed<svg class="icon" aria-hidden="true"><use href="#forward"/></svg></a>
+    </nav>
   </header>
   <div class="workspace">
     <figure class="preview" aria-label="Local card preview">
@@ -302,6 +372,16 @@ dialog p:empty { display:none; }
       <div id="no-preview" hidden><svg class="icon"><use href="#code"/></svg>Preview unavailable<p>Only the 13 standard card fields can be rendered, and each must be in range.</p></div>
     </figure>
     <div class="editor">
+      <div class="toolbar">
+        <div class="switch" role="group" aria-label="Request body source">
+          <button class="btn" id="guided" aria-pressed="true">Guided</button>
+          <button class="btn" id="advanced" aria-pressed="false"><svg class="icon"><use href="#code"/></svg>Advanced</button>
+        </div>
+        <div class="tools" id="guided-tools">
+          <button class="btn" id="randomize" aria-label="Randomize card" title="Randomize card"><svg class="icon"><use href="#die"/></svg><span>Randomize</span></button>
+          <button class="btn" id="reset" aria-label="Reset card" title="Reset card"><svg class="icon"><use href="#undo"/></svg><span>Reset</span></button>
+        </div>
+      </div>
       <div id="guided-panel">
         <section aria-labelledby="name-label">
           <div class="line"><h2 id="name-label">Card name</h2></div>
@@ -329,7 +409,6 @@ dialog p:empty { display:none; }
         <div class="line"><h2 id="transfer-label">Transfer</h2>
           <span class="meta" id="source">Body: Guided</span>
           <button class="data-link" id="data" aria-haspopup="dialog"><svg class="icon"><use href="#code"/></svg>Card data</button>
-          <button class="data-link" id="activity" aria-haspopup="dialog">Card activity</button>
         </div>
         <div class="trio actions">
           <button class="btn primary" id="send" aria-haspopup="dialog"><svg class="icon"><use href="#upload"/></svg>Send</button>
@@ -347,6 +426,7 @@ dialog p:empty { display:none; }
     <h2 id="dialog-title" class="dialog-title"></h2>
     <button class="close" id="close-dialog" aria-label="Close" autofocus><svg class="icon"><use href="#close"/></svg></button>
   </div>
+  <div class="dialog-body">
   <div id="data-tools" hidden>
     <p>Copy the 13 guided fields or paste a card to load them. Other fields are not imported. For full request bodies, use Advanced.</p>
     <textarea id="json" aria-label="Card JSON" spellcheck="false" autocomplete="off"></textarea>
@@ -363,13 +443,51 @@ dialog p:empty { display:none; }
     </div>
   </div>
   <div id="activity-tools" hidden>
-    <p class="small">Track the most recent card sent from this browser and report gameplay events for a card claimed here. This is API status only; it does not play cards in your game. Do not report events you did not observe.</p>
-    <section><h3>Card you sent</h3><p id="sent-id"></p><p id="sent-status" role="status"></p><ol id="sent-history" aria-label="Observed status changes"></ol><button class="btn" id="refresh-status" type="button">Check status</button><label class="check"><input type="checkbox" id="watch-status" autocomplete="off">Watch every 10 seconds while this dialog is open</label></section>
-    <section><h3>Card you claimed</h3><p id="claimed-id"></p><p id="claimed-status" role="status"></p>
-      <label class="entry" for="next-status">Report gameplay event<select id="next-status"><option value="1">Received (1) — restore</option><option value="2">Played (2)</option><option value="3">Died (3)</option><option value="4">Player succeeded (4)</option><option value="5">Player failed (5)</option><option value="custom">Experimental numeric status…</option></select></label>
-      <label class="entry" id="custom-status-wrap" for="custom-status" hidden>Experimental status (-128 to 127; 0 excluded)<input id="custom-status" type="number" min="-128" max="127" step="1" value="6"></label>
-      <button class="btn" id="report-status" type="button">Send status update</button>
-    </section>
+    <p class="small">Latest public send and claim in this browser. API status doesn’t confirm delivery or play a card in your game.</p>
+    <p class="feedback warn" id="storage-warning" role="status"></p>
+    <div class="activity-grid">
+      <section aria-labelledby="sent-title">
+        <h3 id="sent-title"><svg class="icon" aria-hidden="true"><use href="#upload"/></svg>Sent card<span>Read only</span></h3>
+        <p class="identity" id="sent-id"></p>
+        <p class="last-status" id="sent-status" role="status"></p>
+        <p id="last-check"></p>
+        <div class="watch-controls">
+          <button class="btn" id="refresh-status" type="button"><svg class="icon" aria-hidden="true"><use href="#loop"/></svg><span>Check status</span></button>
+          <label class="check"><input type="checkbox" id="watch-status" autocomplete="off" aria-describedby="watch-help">Watch every 10 seconds</label>
+        </div>
+        <p class="small" id="watch-help">Watching stops when you close this dialog.</p>
+        <p class="feedback" id="check-feedback" role="status"></p>
+        <h4 id="history-title">Status history<span id="history-count"></span></h4>
+        <p class="small" id="history-help"><b>Observed</b> is when this browser saw a change. <b>Game update</b> is the API record time, not the time of play. Checks can miss changes.</p>
+        <p id="history-empty"></p>
+        <ol id="sent-history" role="list" tabindex="0" aria-labelledby="history-title" aria-describedby="history-help"></ol>
+      </section>
+      <section aria-labelledby="claimed-title">
+        <h3 id="claimed-title"><svg class="icon" aria-hidden="true"><use href="#download"/></svg>Claimed card<span>Live edit</span></h3>
+        <p class="identity" id="claimed-id"></p>
+        <p class="last-status" id="claimed-status" role="status"></p>
+        <div class="report-form">
+          <label class="entry" for="next-status">Report gameplay event
+            <select id="next-status" aria-describedby="report-help">
+              <option value="">Choose an event</option>
+              <option value="1">Received (1) — restore</option>
+              <option value="2">Played (2)</option><option value="3">Died (3)</option>
+              <option value="4">Player succeeded (4)</option><option value="5">Player failed (5)</option>
+              <option value="custom">Experimental status</option>
+            </select>
+          </label>
+          <div class="entry" id="custom-status-wrap" hidden>
+            <label class="entry" for="custom-status">Numeric status</label>
+            <input id="custom-status" type="number" min="-128" max="127" step="1" value="6" required aria-describedby="numeric-help report-feedback">
+            <span class="small" id="numeric-help">Whole numbers from −128 to 127, except 0. Unknown values can disrupt the game.</span>
+          </div>
+          <p id="report-help">Report only events you observed. <span class="warn">Updates change the live card and may affect another player’s fight.</span></p>
+          <button class="btn primary" id="report-status" type="button" aria-describedby="report-help">Send status update</button>
+          <p id="report-feedback" role="status" tabindex="-1"></p>
+          <p class="small" id="claim-note">Anyone using this browser profile can report events until the claim expires.</p>
+        </div>
+      </section>
+    </div>
   </div>
   <div id="outcome" hidden>
     <p id="result-heading"></p>
@@ -385,6 +503,7 @@ dialog p:empty { display:none; }
     </div>
   </div>
   <p role="status" id="message"></p>
+  </div>
 </dialog>
 <script>
 'use strict';
@@ -805,35 +924,100 @@ function message(text, error=false) {
 const BRIDGE_URL = 'https://golly-telecard.my-account-306.workers.dev';
 const TRACK_KEY = 'golly-card-activity-v1';
 const STATUS_NAMES = ['Queued', 'Received', 'Played', 'Died', 'Player succeeded', 'Player failed'];
-let tracked = {}, watchTimer = null;
+const validId = id => typeof id === 'string' && ID.test(id);
+const validStatus = n => Number.isInteger(n) && n >= -128 && n <= 127;
+const statusText = n => `${STATUS_NAMES[n] || 'Unknown'} (${n})`;
+const validTime = t => typeof t === 'string' && /^\d{4}-\d\d-\d\dT/.test(t) && Number.isFinite(Date.parse(t));
+let tracked = {}, watchTimer = null, checking = null;
 try {
   const saved = JSON.parse(localStorage.getItem(TRACK_KEY));
   if (saved && typeof saved === 'object' && !Array.isArray(saved)) tracked = saved;
-} catch { /* Storage may be disabled. */ }
+} catch { $('storage-warning').textContent = 'Could not read activity saved in this browser.'; }
+if (!validId(tracked.sent)) delete tracked.sent;
+if (!validId(tracked.claimed?.objectId) || typeof tracked.claimed.claimToken !== 'string' || !tracked.claimed.claimToken.trim()) delete tracked.claimed;
+tracked.sentHistory = tracked.sent && Array.isArray(tracked.sentHistory)
+  ? tracked.sentHistory.slice(-200).filter(event => validStatus(event?.status)) : [];
 function saveTracked() {
-  try { localStorage.setItem(TRACK_KEY,JSON.stringify(tracked)); } catch { /* Storage may be disabled. */ }
+  try {
+    localStorage.setItem(TRACK_KEY,JSON.stringify(tracked));
+    $('storage-warning').textContent = '';
+  } catch { $('storage-warning').textContent = 'Could not save activity. New changes will be lost on reload.'; }
+}
+function timeLabel(value,includeZone=true) {
+  if (!validTime(value)) return 'Not available';
+  const time = document.createElement('time');
+  time.dateTime = new Date(value).toISOString();
+  time.textContent = time.dateTime.slice(0,19).replace('T',' ') + (includeZone ? ' UTC' : '');
+  return time;
+}
+function stamp(label,value) {
+  const line = document.createElement('div');
+  line.className = 'stamp';
+  const name = document.createElement('span');
+  name.textContent = label;
+  line.append(name,timeLabel(value,false));
+  return line;
+}
+function showStatus(el,status,prefix='') {
+  el.textContent = validStatus(status) ? prefix + statusText(status) : '';
+  if (validStatus(status)) el.dataset.status = status;
+  else delete el.dataset.status;
+}
+function identity(el,id,empty) {
+  if (!id) { el.textContent = empty; return; }
+  const code = document.createElement('code');
+  code.textContent = id;
+  el.replaceChildren('Object ID: ',code);
+}
+function observation(event) {
+  const item = document.createElement('li');
+  const name = document.createElement('strong');
+  showStatus(name,event.status);
+  item.append(name);
+  // Older entries put either the API time or the browser time in `at`.
+  if (event.at && !event.observedAt) item.append(stamp('Time (source unknown)',event.at));
+  else item.append(stamp('Observed',event.observedAt),stamp('Game update',event.updatedAt));
+  return item;
+}
+function renderSent(append=false) {
+  const {sent,sentHistory:history,sentCheckedAt} = tracked;
+  identity($('sent-id'),sent,'No public send yet. Send a card to start tracking it here.');
+  $('refresh-status').disabled = $('watch-status').disabled = !sent;
+  showStatus($('sent-status'),history.at(-1)?.status,'Last known: ');
+  $('last-check').replaceChildren();
+  if (sent && validTime(sentCheckedAt)) $('last-check').append('Last checked: ',timeLabel(sentCheckedAt));
+  $('watch-help').hidden = !sent;
+  $('history-count').textContent = history.length ? `${history.length} · Newest first · UTC` : '';
+  $('history-help').hidden = !history.length;
+  $('history-empty').textContent = history.length ? '' : sent ? 'Check status to record the first observation.' : 'No observations yet.';
+  const list = $('sent-history');
+  list.hidden = !history.length;
+  if (!append) list.replaceChildren(...history.slice().reverse().map(observation));
+  else {
+    // Leave older rows in place so scroll anchoring works during a watch.
+    list.prepend(observation(history.at(-1)));
+    if (list.childElementCount > 200) list.lastChild.remove();
+  }
+}
+function reportControls() {
+  const disabled = !tracked.claimed || busy;
+  $('next-status').disabled = disabled;
+  $('custom-status-wrap').hidden = $('next-status').value !== 'custom';
+  $('custom-status').disabled = disabled || $('custom-status-wrap').hidden;
+  $('report-status').disabled = disabled || !$('next-status').value;
 }
 function renderActivity() {
-  const sent = tracked.sent && ID.test(tracked.sent) ? tracked.sent : '';
-  const claimed = tracked.claimed && ID.test(tracked.claimed.objectId) && typeof tracked.claimed.claimToken === 'string' ? tracked.claimed : null;
-  $('sent-id').textContent = sent ? 'Object ID: '+sent : 'No card sent from this browser yet.';
-  const history = sent && Array.isArray(tracked.sentHistory) ? tracked.sentHistory.slice(-200) : [];
-  $('sent-history').replaceChildren();
-  for (const event of history) {
-    if (!Number.isInteger(event.status) || typeof event.at !== 'string') continue;
-    const item = document.createElement('li');
-    item.textContent = `${event.at} · ${STATUS_NAMES[event.status] || 'Unknown'} (${event.status})`;
-    $('sent-history').append(item);
-  }
-  if (sent && !history.length) { const item=document.createElement('li'); item.textContent='No observations yet. Check status to start tracking.'; $('sent-history').append(item); }
-  $('refresh-status').disabled = !sent;
-  $('watch-status').disabled = !sent;
-  $('claimed-id').textContent = claimed ? 'Object ID: '+claimed.objectId : 'No claimed card saved in this browser yet.';
-  $('report-status').disabled = !claimed;
-  $('claimed-status').textContent = claimed ? 'Last known: '+(STATUS_NAMES[claimed.status] || 'Unknown')+' ('+claimed.status+')' : '';
+  renderSent();
+  $('check-feedback').textContent = '';
+  const claim = tracked.claimed;
+  identity($('claimed-id'),claim?.objectId,'No claim yet. Receive a public card here to report events.');
+  showStatus($('claimed-status'),claim?.status,'Last known: ');
+  $('claim-note').hidden = !claim;
+  $('next-status').value = '';
+  $('custom-status').value = '6';
+  resetReportFeedback();
 }
-async function cardOperation(path,body) {
-  const controller = new AbortController();
+async function cardOperation(path,body,controller = new AbortController()) {
   const timer = setTimeout(() => controller.abort(),15000);
   try {
     const response = await fetch(BRIDGE_URL+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal,credentials:'omit',redirect:'error',cache:'no-store'});
@@ -842,55 +1026,95 @@ async function cardOperation(path,body) {
     return data;
   } finally { clearTimeout(timer); }
 }
+function setChecking(controller) {
+  checking = controller;
+  // Keep keyboard focus on the button while a read is in flight.
+  $('refresh-status').setAttribute('aria-disabled',String(Boolean(controller)));
+  $('refresh-status').querySelector('span').textContent = controller ? 'Checking…' : 'Check status';
+}
 function stopStatusWatch() {
   $('watch-status').checked = false;
-  clearTimeout(watchTimer); watchTimer = null;
-}
-function scheduleStatusWatch() {
   clearTimeout(watchTimer);
-  if ($('review').open && !$('activity-tools').hidden && $('watch-status').checked) {
-    watchTimer = setTimeout(async () => {
-      await $('refresh-status').onclick();
-      scheduleStatusWatch();
-    },10000);
+  if (checking) {
+    checking.abort();
+    setChecking(null);
   }
 }
-$('watch-status').onchange = () => {
-  if ($('watch-status').checked) $('refresh-status').click();
-  scheduleStatusWatch();
-};
-$('refresh-status').onclick = async () => {
-  if (!tracked.sent || busy) return;
-  busy = true; $('refresh-status').disabled = true; $('sent-status').textContent = 'Checking…';
+async function checkStatus() {
+  if (!tracked.sent || checking || !$('review').open || mode !== 'activity') return;
+  clearTimeout(watchTimer);
+  const controller = new AbortController();
+  setChecking(controller);
+  const feedback = $('check-feedback');
+  feedback.textContent = '';
   try {
-    const sentId = tracked.sent;
-    const row = await cardOperation('/status',{objectId:sentId});
-    if (!Number.isInteger(row.status) || row.objectId !== sentId) throw Error('Unexpected status reply');
-    if (!Array.isArray(tracked.sentHistory)) tracked.sentHistory = [];
-    if (tracked.sent === sentId && tracked.sentHistory.at(-1)?.status !== row.status) {
-      tracked.sentHistory.push({status:row.status,at:row.updatedAt || new Date().toISOString()});
+    const row = await cardOperation('/status',{objectId:tracked.sent},controller);
+    if (checking !== controller) return;
+    if (!validStatus(row?.status) || row.objectId !== tracked.sent) throw Error('Unexpected status reply.');
+    const observedAt = tracked.sentCheckedAt = new Date().toISOString();
+    if (tracked.sentHistory.at(-1)?.status !== row.status) {
+      tracked.sentHistory.push({status:row.status,observedAt,updatedAt:validTime(row.updatedAt) ? row.updatedAt : null});
       tracked.sentHistory = tracked.sentHistory.slice(-200);
-      saveTracked(); renderActivity();
+      renderSent(true);
+    } else {
+      $('last-check').replaceChildren('Last checked: ',timeLabel(observedAt));
     }
-    $('sent-status').textContent = `Status: ${STATUS_NAMES[row.status] || 'Unknown'} (${row.status})` + (row.updatedAt ? ` · ${row.updatedAt}` : '');
-  } catch (err) { $('sent-status').textContent = 'Status unavailable: '+err.message; }
-  finally { busy = false; renderActivity(); }
-};
-$('next-status').onchange = () => { $('custom-status-wrap').hidden = $('next-status').value !== 'custom'; };
+    saveTracked();
+  } catch (err) {
+    if (checking !== controller) return;
+    feedback.className = 'feedback error';
+    feedback.textContent = 'Status unavailable: ' + err.message + ($('watch-status').checked ? ' Watch stopped.' : '');
+    $('watch-status').checked = false;
+  } finally {
+    if (checking === controller) {
+      setChecking(null);
+      if ($('watch-status').checked) watchTimer = setTimeout(checkStatus,10000);
+    }
+  }
+}
+$('watch-status').onchange = () => $('watch-status').checked ? checkStatus() : stopStatusWatch();
+$('refresh-status').onclick = checkStatus;
+function resetReportFeedback() {
+  $('custom-status').removeAttribute('aria-invalid');
+  $('report-feedback').textContent = '';
+  reportControls();
+}
+$('next-status').onchange = $('custom-status').oninput = resetReportFeedback;
 $('report-status').onclick = async () => {
-  if (!tracked.claimed || busy) return;
+  if (!tracked.claimed || busy || $('report-status').disabled) return;
   const custom = $('next-status').value === 'custom';
-  const value = custom ? $('custom-status').value : $('next-status').value;
-  const status = Number(value);
-  if (value === '' || !Number.isInteger(status) || status < -128 || status > 127 || status === 0) return message('Enter a whole-number status from -128 to 127, except 0 (which requeues a card).',true);
-  if (!confirm(`${custom ? 'Experimental: ' : ''}Set ${STATUS_NAMES[status] || 'Unknown'} (${status}) on the card you claimed? This changes the live card and may affect another player's fight.`)) return;
-  busy = true; $('report-status').disabled = true; $('claimed-status').textContent = 'Reporting…';
+  const status = custom ? $('custom-status').valueAsNumber : Number($('next-status').value);
+  const feedback = $('report-feedback');
+  if (!validStatus(status) || status === 0) {
+    feedback.className = 'error';
+    feedback.textContent = 'Enter a whole number from −128 to 127. Zero would requeue the card.';
+    $('custom-status').setAttribute('aria-invalid','true');
+    $('custom-status').focus();
+    return;
+  }
+  const {objectId,claimToken} = tracked.claimed;
+  if (!confirm(`${custom ? 'Experimental: ' : ''}Set ${statusText(status)} on claimed card ${objectId}? This changes the live card and may affect another player's fight.`)) return;
+  busy = $('close-dialog').disabled = true;
+  reportControls();
+  feedback.className = '';
+  feedback.textContent = 'Reporting… Please keep this dialog open.';
+  feedback.focus();
   try {
-    const row = await cardOperation('/update-status',{objectId:tracked.claimed.objectId,claimToken:tracked.claimed.claimToken,status});
-    tracked.claimed.status = row.status; saveTracked(); renderActivity();
-    $('claimed-status').textContent = `Confirmed: ${STATUS_NAMES[row.status] || 'Unknown'} (${row.status})`;
-  } catch (err) { $('claimed-status').textContent = 'Update uncertain or failed: '+err.message+'. Check before retrying.'; }
-  finally { busy = false; $('report-status').disabled = false; }
+    const row = await cardOperation('/update-status',{objectId,claimToken,status});
+    if (row?.objectId !== objectId || row.status !== status) throw Error('Unexpected status reply.');
+    tracked.claimed.status = status;
+    saveTracked();
+    showStatus($('claimed-status'),status,'Confirmed: ');
+    $('next-status').value = '';
+    feedback.className = 'ok';
+    feedback.textContent = 'Update confirmed.';
+  } catch (err) {
+    feedback.className = 'error';
+    feedback.textContent = 'Update uncertain or failed: '+err.message+' Check before retrying.';
+  } finally {
+    busy = $('close-dialog').disabled = false;
+    reportControls();
+  }
 };
 $('activity').onclick = () => showReview('activity');
 function clearReview() {
@@ -905,7 +1129,7 @@ function showReview(operation) {
   $('data-tools').hidden = Boolean(options) || operation === 'activity';
   $('activity-tools').hidden = operation !== 'activity';
   $('transfer-tools').hidden = !options;
-  if (operation === 'activity') { renderActivity(); $('sent-status').textContent = ''; $('watch-status').checked = false; }
+  if (operation === 'activity') { stopStatusWatch(); renderActivity(); }
   $('dialog-title').textContent = options?.title || (operation === 'activity' ? 'Card activity' : 'Card data');
   if (operation === 'data') $('json').value = JSON.stringify(card,null,2);
   if (options) {
@@ -927,11 +1151,27 @@ function showReview(operation) {
   }
   $('review').showModal();
   $('review').scrollTop = 0;
+  $('sent-history').scrollTop = 0;
 }
 for (const k of ['data',...Object.keys(modes)]) $(k).onclick = () => showReview(k);
-$('close-dialog').onclick = () => { if (polling) stopPolling(); $('review').close(); };
-$('review').oncancel = event => { if (polling) stopPolling(); else if (busy) event.preventDefault(); };
+$('review').addEventListener('keydown', event => {
+  if (event.key !== 'Tab' || mode !== 'activity') return;
+  const controls = [...$('review').querySelectorAll('button:enabled, input:enabled, select:enabled, [tabindex="0"]')]
+    .filter(el => el.getClientRects().length);
+  const first = controls[0], last = controls.at(-1);
+  if (!first || (event.shiftKey ? event.target === first : event.target === last) || !controls.includes(event.target)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first)?.focus();
+  }
+});
+$('close-dialog').onclick = () => { stopStatusWatch(); if (polling) stopPolling(); $('review').close(); };
+$('review').oncancel = event => {
+  if (polling) stopPolling();
+  else if (busy && $('close-dialog').disabled) event.preventDefault();
+  if (!event.defaultPrevented) stopStatusWatch();
+};
 $('review').onclose = () => {
+  if ($('review').open) return;
   stopStatusWatch();
   if (polling) stopPolling();
   clearReview(); pendingBody = '';
@@ -1024,10 +1264,12 @@ async function pollReceive() {
   }
 }
 function outcome(result) {
-  if (!result.error && result.objectId && ID.test(result.objectId)) {
+  if (!result.error && validId(result.objectId)) {
     if (mode === 'send') {
       tracked.sent = result.objectId;
-      tracked.sentHistory = [{status:Number.isInteger(result.card?.status) ? result.card.status : 0,at:new Date().toISOString()}];
+      tracked.sentCheckedAt = new Date().toISOString();
+      tracked.sentHistory = [{status:validStatus(result.card?.status) ? result.card.status : 0,observedAt:tracked.sentCheckedAt,
+        updatedAt:validTime(result.card?.updatedAt) ? result.card.updatedAt : null}];
     }
     if (mode === 'receive' && typeof result.claimToken === 'string' && result.claimToken) tracked.claimed = {objectId:result.objectId,claimToken:result.claimToken,status:1};
     saveTracked();
@@ -1066,7 +1308,9 @@ function outcome(result) {
     copy.querySelectorAll('.portrait-arrow').forEach(el => el.remove());
     copy.querySelector('canvas').removeAttribute('data-parts');
     paintPortrait(result.card,copy.querySelector('canvas'));
-    const pips = copy.querySelector('.energy'); pips.replaceChildren(...Array.from({length:6},(_,i) => {
+    const pips = copy.querySelector('.energy');
+    pips.setAttribute('aria-label',result.card.energy + ' of 6 energy slots filled');
+    pips.replaceChildren(...Array.from({length:6},(_,i) => {
       const pip=document.createElement('i'); if (i >= result.card.energy) pip.className='empty'; return pip;
     }));
     const sigils = copy.querySelector('.chosen');
@@ -1085,16 +1329,25 @@ function outcome(result) {
 $('preview-queue').onclick = async () => {
   if (busy || polling) return;
   busy = true; $('preview-queue').disabled = true;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(),15000);
+  const cancel = () => controller.abort();
+  $('review').addEventListener('close',cancel,{once:true});
   message('Reading the queue without claiming a card…');
   try {
-    const response = await fetch(BRIDGE_URL+'/queue',{method:'GET',credentials:'omit',redirect:'error',cache:'no-store'});
+    const response = await fetch(BRIDGE_URL+'/queue',{method:'GET',credentials:'omit',redirect:'error',cache:'no-store',signal:controller.signal});
     const data = await response.json();
     if (!response.ok) throw Error(data.error || 'HTTP '+response.status);
     if (!data || (data.card !== null && !data.card)) throw Error('Invalid queue reply');
     if (!data.card) return message('No queued cards are currently available. Nothing was claimed.');
     mode = 'peek'; outcome({objectId:data.card.objectId,card:data.card,checks:[],cleanup:{}});
-  } catch (err) { message('Queue preview unavailable: '+err.message,true); }
-  finally { busy = false; $('preview-queue').disabled = false; }
+  } catch (err) { if ($('review').open) message('Queue preview unavailable: '+err.message,true); }
+  finally {
+    clearTimeout(timer);
+    $('review').removeEventListener('close',cancel);
+    busy = false; $('preview-queue').disabled = false;
+    if ($('review').open) $('close-dialog').focus();
+  }
 };
 $('execute').onclick = async () => {
   if (busy || $('execute').disabled || !$('ack').checked) return;
@@ -1115,7 +1368,7 @@ $('execute').onclick = async () => {
   try {
     const res = await fetch(endpoint+'/'+mode,{method:'POST',headers,body,signal:controller.signal,credentials:'omit',redirect:'error',cache:'no-store'});
     const result = await res.json();
-    if (!res.ok && !result.error || res.ok && (!ID.test(result.objectId) || !result.card || !Array.isArray(result.checks))) throw Error();
+    if (!res.ok && !result.error || res.ok && (!validId(result.objectId) || !result.card || !Array.isArray(result.checks))) throw Error();
     outcome(result);
   } catch {
     message('No confirmed reply. Check the Worker URL and allowed origin. A write may have succeeded; check before retrying.',true);
