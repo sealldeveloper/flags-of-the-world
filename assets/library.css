@@ -28,6 +28,7 @@ main>section { margin-bottom:36px; }
 .card p { margin:0; }
 .card small { font-size:12px; }
 .card-icon { font-size:28px; line-height:1.2; }
+.golly-icon { width:36px; height:36px; object-fit:contain; image-rendering:pixelated; }
 .code-icon { font-family:monospace; color:var(--site-accent); }
 .daily-card-heading,.daily-card-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; width:100%; }
 .daily-card-heading .card-icon { font-size:24px; }
